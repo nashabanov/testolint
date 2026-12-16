@@ -33,9 +33,9 @@ func TestStructureSelection(t *testing.T) {
 			actions, assertions int
 		}{
 			{nil, 0, 0},
-			{[]string{"TESTO029"}, 7, 0},
-			{[]string{"TESTO031"}, 0, 5},
-			{[]string{"TESTO029", "TESTO031"}, 7, 5},
+			{[]string{"TESTO029"}, 9, 0},
+			{[]string{"TESTO031"}, 0, 7},
+			{[]string{"TESTO029", "TESTO031"}, 9, 7},
 		} {
 			a, err := New(Config{DisableAll: true, Enable: tc.ids, Style: style})
 			if err != nil {

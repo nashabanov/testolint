@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- TESTO029/031 now report uncovered operations across local helper chains at
+  the outer callsite with related locations. TESTO030 retains one-hop ordering.
+  Updated Allure examples and analysis boundaries.
+
 - Default TESTO027 now follows local helper chains and reports each Sleep once
   with its caller path. Added bounded local call resolution, regression examples
   and benchmarks for shared helpers, chains and cycles.

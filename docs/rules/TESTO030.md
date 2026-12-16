@@ -36,7 +36,7 @@ operations in Step/Setup.
 
 ## Analysis boundaries
 
-Uses the operation identities and traversal of TESTO029/031, including one local
+Uses the operation identities of TESTO029/031 with only one local
 helper transition and computed receivers before arguments. Step preserves phase
 order; Setup is a single preparation event, including its assertions.
 Only explicit Setup establishes preparation: literals, assignments and

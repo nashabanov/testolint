@@ -32,7 +32,7 @@ func (*Suite) TestHelpers(t T) {
 	helper(t) // want "TESTO031" "TESTO029"
 	covered(t)
 	_ = data()
-	chain(t)
+	chain(t) // want "TESTO029" "TESTO031"
 	a.Step(t, "wrapped", func(t T) { helper(t) })
 	helper(t) // want "TESTO031" "TESTO029"
 }
@@ -73,4 +73,12 @@ func (*Suite) TestImported(t T) {
 	api.Send[T](t)         // want "TESTO029"
 	api.Helper()           // opaque: no configured operation at this callsite
 	a.Step(t, "covered imported", func(t T) { new(api.Client).Send() })
+}
+
+func diamond(t T)   { chain(t); alternate(t); diamond(t) }
+func alternate(t T) { helper(t) }
+func (*Suite) TestDiamond(t T) {
+	a.Step(t, "covered", func(t T) { diamond(t) })
+	diamond(t) // want "TESTO029" "TESTO031"
+	a.Setup(t, "covered", func(t T) { diamond(t) })
 }

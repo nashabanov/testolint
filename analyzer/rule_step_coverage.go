@@ -54,12 +54,14 @@ type operation struct {
 	site    *ast.CallExpr
 	id      ruleID
 	covered bool
+	nested  *types.Func
+	path    callPath
 }
 
 type operationWalker struct {
 	pass           *analysis.Pass
 	facts          *callFacts
-	declarations   map[*types.Func]*ast.FuncDecl
+	bodies         localCalls
 	kinds          map[Symbol]ruleID
 	operations     []operation
 	events         []phaseEvent
@@ -78,7 +80,7 @@ func checkStepCoverageWithConfig(p *analysis.Pass, s *suite, config StyleConfig)
 }
 
 func newOperationWalker(p *analysis.Pass, config StyleConfig) *operationWalker {
-	w := &operationWalker{pass: p, collectPhases: true, facts: collectCallFacts(p), declarations: map[*types.Func]*ast.FuncDecl{}, kinds: builtinAssertions(), helpers: map[*types.Func]helperFacts{}}
+	w := &operationWalker{pass: p, collectPhases: true, facts: collectCallFacts(p), bodies: indexLocalCalls(p), kinds: builtinAssertions(), helpers: map[*types.Func]helperFacts{}}
 	for _, symbol := range config.Assertions {
 		w.kinds[symbol] = "TESTO031"
 	}
@@ -87,15 +89,6 @@ func newOperationWalker(p *analysis.Pass, config StyleConfig) *operationWalker {
 	}
 	for _, symbol := range config.Ignore {
 		w.kinds[symbol] = ""
-	}
-	for _, file := range p.Files {
-		for _, decl := range file.Decls {
-			if decl, ok := decl.(*ast.FuncDecl); ok {
-				if fn, ok := p.TypesInfo.ObjectOf(decl.Name).(*types.Func); ok {
-					w.declarations[fn.Origin()] = decl
-				}
-			}
-		}
 	}
 	return w
 }
@@ -129,7 +122,7 @@ func (w *operationWalker) checkSuite(s *suite, config StyleConfig) {
 			if op.site != nil {
 				site = op.site
 				message = "wrap this helper call in a step in the test, or add the necessary steps inside the helper"
-				related = []analysis.RelatedInformation{{Pos: op.call.Pos(), End: op.call.End(), Message: "uncovered operation inside helper"}}
+				related = append(op.path.related(), analysis.RelatedInformation{Pos: op.call.Pos(), End: op.call.End(), Message: "uncovered operation inside helper"})
 			}
 			key := struct {
 				pos token.Pos
@@ -234,15 +227,18 @@ func (w *operationWalker) walk(node ast.Node, covered bool, site *ast.CallExpr, 
 				return false // Explicit ignore excludes the body, but arguments were visited above.
 			}
 			if id != "" {
-				w.operations = append(w.operations, operation{n, site, id, covered})
+				w.operations = append(w.operations, operation{call: n, site: site, id: id, covered: covered})
 				phase := actionPhase
 				if id == "TESTO031" {
 					phase = assertPhase
 				}
 				w.event(phaseEvent{call: n, site: site, phase: phase})
-			} else if fn != nil && depth == 0 {
-				if decl := w.declarations[fn.Origin()]; decl != nil && decl.Body != nil {
-					w.helper(fn.Origin(), decl.Body, covered, n)
+			} else if edge, ok := w.bodies.resolve(fn, n, nil); ok {
+				if depth == 0 {
+					w.helper(edge, covered)
+				} else if !covered {
+					// Store a call edge, never a transitive phase event.
+					w.operations = append(w.operations, operation{call: n, nested: edge.target})
 				}
 			}
 			return false
@@ -253,32 +249,60 @@ func (w *operationWalker) walk(node ast.Node, covered bool, site *ast.CallExpr, 
 
 // Helper summaries are context-independent: coverage is relative to the helper,
 // and phase events retain their operation positions. Callsite rebasing happens
-// when consumed. No summary follows another helper.
+// when consumed. Nested calls are expanded only for uncovered operations.
 type helperFacts struct {
 	operations []operation
 	events     []phaseEvent
 }
 
-func (w *operationWalker) helper(fn *types.Func, body *ast.BlockStmt, covered bool, site *ast.CallExpr) {
+func (w *operationWalker) summary(edge localEdge) helperFacts {
+	fn := edge.target
 	facts, ok := w.helpers[fn]
 	if !ok {
 		operations, events, suppressed := w.operations, w.events, w.suppressPhases
 		w.operations = nil
 		w.events = nil
 		w.suppressPhases = false
-		w.walk(body, false, nil, 1)
+		w.walk(edge.body, false, nil, 1)
 		facts = helperFacts{w.operations, w.events}
 		w.helpers[fn] = facts
 		w.operations, w.events, w.suppressPhases = operations, events, suppressed
 	}
-	for _, op := range facts.operations {
-		op.site = site
-		op.covered = op.covered || covered
-		w.operations = append(w.operations, op)
-	}
+	return facts
+}
+
+func (w *operationWalker) helper(edge localEdge, covered bool) {
+	facts := w.summary(edge)
 	for _, event := range facts.events {
-		event.site = site
+		event.site = edge.site
 		w.event(event)
+	}
+	if !covered {
+		w.expandCoverage(callPath{edge}, map[*types.Func]int{})
+	}
+}
+
+// One traversal per outer callsite. A covered path cannot mask a later
+// uncovered use. Only the first helper contributes events to TESTO030.
+func (w *operationWalker) expandCoverage(path callPath, seen map[*types.Func]int) {
+	last := path[len(path)-1]
+	if depth, ok := seen[last.target]; ok && depth <= len(path) {
+		return
+	}
+	seen[last.target] = len(path)
+	for _, op := range w.summary(last).operations {
+		if op.covered {
+			continue
+		}
+		if op.nested != nil {
+			if next, ok := w.bodies.resolve(op.nested, op.call, path); ok {
+				w.expandCoverage(append(path, next), seen)
+			}
+			continue
+		}
+		op.site = path[0].site
+		op.path = append(callPath(nil), path[1:]...)
+		w.operations = append(w.operations, op)
 	}
 }
 

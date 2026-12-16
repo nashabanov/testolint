@@ -34,3 +34,10 @@ func (*Suite) TestUncovered(t T) {
 	uncovered()     // want "TESTO029"
 	remote.Action() // want "TESTO029"
 }
+
+func outer() { inner() }
+func inner() { ignored(action()) }
+func (*Suite) TestNestedArgument(t T) {
+	a.Step(t, "assert", func(t T) { verify() })
+	outer() // want "TESTO029"
+}

@@ -30,10 +30,24 @@ func (*Suite) TestOrder(t T) {
 }
 ```
 
+With the same imports and configuration, only the uncovered call is a violation.
+
+```go
+func outer(t T) { inner(t) }
+func inner(t T) { t.Require().Equal(1, 1) }
+func (*Suite) TestChain(t T) {
+    outer(t) // TESTO031
+    allure.Step(t, "Covered", func(t T) { outer(t) }) // Valid
+}
+```
+
+Intermediate calls and the operation appear as related locations. Unknown
+targets and truncated paths leave independent results intact.
+
 ## Analysis boundaries
 
-Valid local Allure tests follow the same coverage boundaries as TESTO029: one
-local helper transition, direct Step/Setup callbacks, and computed callees and
+Valid local Allure tests follow the same coverage boundaries as TESTO029: direct
+local helper chains (up to 32 edges), direct Step/Setup callbacks, and computed callees and
 receivers before arguments. Cover a helper call in the test or its assertions
 internally. `style.ignore` excludes matched operations and helper bodies, while
 evaluated receivers and arguments remain checked.

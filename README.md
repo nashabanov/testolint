@@ -103,8 +103,8 @@ functions, with exact exceptions that exclude local helper bodies but still
 analyze evaluated receivers and arguments; see [configuration](docs/configuration.md#grouped-operations).
 TESTO030 defaults to relaxed Action/Assert sequences; strict AAA is opt-in.
 Only explicit Setup establishes preparation order; literal and factory-based
-input construction is neutral. Coverage follows one local helper transition,
-so unclassified calls in deeper or imported helpers may remain unchecked.
+input construction is neutral. Coverage follows local helper chains up to 32 calls. Phase order keeps one
+helper transition. Imported bodies remain unavailable.
 
 ## Scope and limitations
 

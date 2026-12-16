@@ -60,8 +60,10 @@ This compares registry defaults with TESTO029–031 enabled, using the same help
 from 1, 10 and 100 tests. Loading and type checking are excluded. Structure checks share one lazy walker across Allure suites in an analyzer
 invocation. The walker collects call facts and local declarations once, then
 caches context-independent helper operations and phase events. Each use rebases
-the callsite and outer coverage without mutating the cached summary. No helper
-summary follows another helper. State is not shared between analyzer runs.
+the callsite and outer coverage without mutating the cached summary. Shallow summaries retain uncovered local call edges. TESTO029/031
+expand them per outer callsite, skipping cycles and repeated diamond paths.
+Only direct summary events enter TESTO030. Paths show intermediate calls
+and the original operation in related information. State is not shared between analyzer runs.
 
 When TESTO030 is disabled, the shared coverage walker does not collect phase
 events, including in cached helper summaries.

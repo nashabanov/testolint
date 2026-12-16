@@ -82,10 +82,10 @@ including locally available promoted methods. Import presence and existing Step
 calls do not determine applicability. Hooks are not standalone coverage/phase
 targets; the effective BeforeEach supplies TESTO028 metadata.
 
-TESTO029/031 follow exactly one local helper transition and direct Step/Setup
+TESTO029/031 follow bounded local helper chains and direct Step/Setup
 callbacks. Configured symbols are classified even without source bodies.
 Unknown operations are neither violations nor evidence of purity. Coverage is
 lexical; arbitrary closures, async/deferred calls and TearDown bodies are outside
-this synchronous scope. TESTO030 retains ordered events in supported linear
+this synchronous scope. TESTO030 follows only the first helper and retains ordered events in supported linear
 segments; branches, loops and short-circuit expressions interrupt inference.
 These checks do not prove the absence of all unreported side effects.
