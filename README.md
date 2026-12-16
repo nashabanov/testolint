@@ -110,7 +110,7 @@ helper transition. Imported bodies remain unavailable.
 
 ## Scope and limitations
 
-In the upcoming 0.11.0, default [TESTO027](docs/rules/TESTO027.md) follows
+In 0.11.0, [TESTO027](docs/rules/TESTO027.md) is enabled by default and follows
 direct local helper chains, including nested functions. Reports point to Sleep.
 
 Static checks cover supported source patterns and do not prove race freedom.
@@ -127,7 +127,7 @@ individual rule boundaries and the [diagnostic contract](docs/contract.md).
 
 ### Verified compatibility
 
-The unreleased 0.11.0 changes were checked locally with both drivers.
+Version 0.11.0 was checked locally with both the CLI and the golangci-lint plugin.
 
 | Go | Testo | Testo Allure | Custom golangci-lint |
 | --- | --- | --- | --- |

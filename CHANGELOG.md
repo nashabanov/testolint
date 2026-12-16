@@ -1,40 +1,47 @@
 # Changelog
 
-## Unreleased
+## 0.11.0
 
-- Updated the plugin verification command to run all integration tests with
-  a fresh lint cache. Clarified local declaration indexing, the TESTO028
-  BeforeEach example and TESTO032 coverage of nested callbacks.
+### Changed
 
-- Verified standalone CLI and a rebuilt custom golangci-lint 2.14.0 against
-  Testo 1.8.0 and 1.9.0 with Allure 1.5.0 and Go 1.27.1. Added a real-Allure
-  helper fixture, dot-import coverage and reproducible matrix instructions.
+- **TESTO027 is enabled by default and now follows local helper chains.**
+  Upgrading can reveal new findings in existing helpers. Each `time.Sleep`
+  is reported once at the call itself, with the caller path attached.
+- TESTO029 and TESTO031 follow local helper chains and report uncovered
+  operations at the outer callsite. Related locations show intermediate
+  calls and the operation. TESTO030 still follows only one helper for phase order.
 
-- Reduced Allure operation lookup cost by scanning only wildcard patterns.
-  Kept lexical Sleep traversal on ast.Inspect to limit allocations.
+### Added
 
-- Added per-ID source suppression for both drivers. Invalid directives fail
-  analysis when any rule is enabled. To keep intentional helper polling
-  after the default TESTO027 expansion, place this directly above Sleep.
+- Both drivers support `//testolint:ignore-next-line` with one rule ID and
+  a required reason. It applies only to the next physical line. Invalid
+  directives fail analysis when any rule is enabled. For intentional polling,
+  place the directive directly above the call in the helper.
 
 ```go
 //testolint:ignore-next-line TESTO027 bounded polling interval
 time.Sleep(interval)
 ```
 
-- Added opt-in TESTO032 (fatal-in-goroutine), local parameter and receiver
-  tracking, rule documentation and selection tests for both drivers.
+- Opt in with `-enable=TESTO032` or plugin `enable: [TESTO032]` to detect
+  Testo `Fatal`, `Fatalf`, `FailNow`, `Skip`, `Skipf` and `SkipNow` in user
+  goroutines, including calls through local helpers. The 25 defaults are unchanged.
 
-- Fixed missed TESTO028 reports for ordinary Allure Step calls. Documented
-  child-only metadata, shadowing and conservative parent capture handling.
+### Fixed
 
-- TESTO029/031 now report uncovered operations across local helper chains at
-  the outer callsite with related locations. TESTO030 retains one-hop ordering.
-  Updated Allure examples and analysis boundaries.
+- TESTO028 checks the parent header across a direct Allure Step with a
+  literal callback that does not capture the parent. Child metadata cannot
+  satisfy the parent header.
 
-- Default TESTO027 now follows local helper chains and reports each Sleep once
-  with its caller path. Added bounded local call resolution, regression examples
-  and benchmarks for shared helpers, chains and cycles.
+### Analysis and compatibility
+
+- Added bounded local call resolution, parameter and receiver tracking,
+  and benchmarks for shared helpers, chains and cycles. Exact operation
+  lookups now bypass wildcard scans.
+- Verified the CLI and a rebuilt custom golangci-lint 2.14.0 with Go 1.27.1,
+  Testo 1.8.0 and 1.9.0, and Allure 1.5.0. Added real-Allure helper and
+  dot-import fixtures, documented analysis boundaries and updated the
+  integration instructions to run all plugin tests with a fresh cache.
 
 ## 0.10.0
 
