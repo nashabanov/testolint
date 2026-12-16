@@ -31,9 +31,29 @@ the first confirmed helper path and terminating method. Evaluation of the
 callee and arguments stays in the caller. Direct calls, including deferred
 calls and immediately invoked literals, retain the current goroutine.
 
-Valid suite tests and hooks, literal Run/RunTest callbacks and directly
-executed Test adapters are roots. Storing a Test adapter at package scope
-does not establish execution. Literal runner callbacks, including
+Analysis starts at valid suite tests and hooks. It also starts at literal
+callbacks to `testo.Run` and `testo.RunTest` in named functions or methods,
+and at literal `testo.Test` callbacks when the adapter is invoked immediately
+or passed directly to `testing.T.Run`. Storing an adapter does not establish
+execution.
+
+Inside a function literal, a runner call is checked only if the walker
+reaches that literal through a supported call. For example, the following
+test uses the standard `testing` package and the `stop` helper above.
+The outer `testing.T.Run` callback is outside the traversal, so TESTO032
+misses the unsafe call inside it.
+
+```go
+func TestNested(t *testing.T) {
+    t.Run("wrapper", func(t *testing.T) {
+        testo.RunTest(t, func(child *testo.T) {
+            go stop(child) // Unsafe, outside TESTO032 coverage
+        })
+    })
+}
+```
+
+Literal runner callbacks, including
 [Allure Step](https://github.com/ozontech/testo-allure/blob/v1.5.0/step.go),
 Setup, TearDown and Cleanup callbacks start outside user async mode.
 A fresh go inside them is checked. General parent misuse inside a child,

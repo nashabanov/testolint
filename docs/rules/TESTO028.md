@@ -42,7 +42,9 @@ The child parameter is a different object even if it has the same name.
 A callback referencing the parent (even a read) or a nonliteral callback
 leaves the result unknown. Metadata is not inferred through helpers.
 
-With the configuration above and `allure "github.com/ozontech/testo-allure"`
+The following examples use the required groups above and import
+`allure "github.com/ozontech/testo-allure"`. Assume a fresh suite without
+the custom `BeforeEach` shown earlier, so the parent must supply both groups.
 
 ```go
 func (*Suite) TestChild(t T) { // TESTO028 missing parent Title and Tags

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Updated the plugin verification command to run all integration tests with
+  a fresh lint cache. Clarified local declaration indexing, the TESTO028
+  BeforeEach example and TESTO032 coverage of nested callbacks.
+
 - Verified standalone CLI and a rebuilt custom golangci-lint 2.14.0 against
   Testo 1.8.0 and 1.9.0 with Allure 1.5.0 and Go 1.27.1. Added a real-Allure
   helper fixture, dot-import coverage and reproducible matrix instructions.

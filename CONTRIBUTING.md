@@ -79,7 +79,9 @@ checked-in `.custom-gcl.yml`:
 ```sh
 curl -sSfL https://golangci-lint.run/install.sh | sh -s -- -b ./bin/bootstrap v2.14.0
 ./bin/bootstrap/golangci-lint custom -v
-TESTOLINT_GOLANGCI_BINARY="$PWD/bin/golangci-lint" go test ./plugin/golangci -run '^TestIntegration$' -count=1 -v
+GOLANGCI_LINT_CACHE="$(mktemp -d)" \
+TESTOLINT_GOLANGCI_BINARY="$PWD/bin/golangci-lint" \
+go test ./plugin/golangci -run '^TestIntegration' -count=1 -v
 (cd plugin/golangci/testdata/integration && go test ./clean -count=1)
 ```
 

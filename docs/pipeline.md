@@ -11,7 +11,9 @@ are suppressed. Unknown targets never erase confirmed effects.
 TESTO027 visits lexical bodies once per available depth budget. TESTO032
 tracks direct argument and receiver bindings per call, evaluates go inputs
 in the caller and resets async state at supported literal runner callbacks.
-Their shared local declaration index and path logic have no global state.
+TESTO027, TESTO032 and the Allure operation walker use the same resolver
+and call path logic. Each builds its own index of local declarations for
+the current analysis pass.
 
 Execution order is stable:
 
