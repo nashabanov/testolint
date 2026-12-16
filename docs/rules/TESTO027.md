@@ -43,4 +43,7 @@ are also excluded from this check.
 Enabled by default since 0.9.0; disable with `-disable=TESTO027` or plugin
 `settings: {disable: [TESTO027]}`. This is policy, not proof of a runtime failure.
 
+For [local suppression](../configuration.md#local-suppression), target
+the actual Sleep call, once for all callers.
+
 [Rule index](../rules.md) · [Configuration](../configuration.md) · [Shared scope](../analysis-scope.md)

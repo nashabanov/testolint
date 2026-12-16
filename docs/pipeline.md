@@ -4,6 +4,15 @@ Rule selection happens once per analyzer invocation. A registration executes onc
 when any of its IDs is selected; the reporter filters individual IDs. An empty
 selection returns before suite discovery or call collection.
 
+Nonempty selections validate standalone directives before discovery. After
+deduplication, only reports with a matching primary physical line and ID
+are suppressed. Unknown targets never erase confirmed effects.
+
+TESTO027 visits lexical bodies once per available depth budget. TESTO032
+tracks direct argument and receiver bindings per call, evaluates go inputs
+in the caller and resets async state at supported literal runner callbacks.
+Their shared local declaration index and path logic have no global state.
+
 Execution order is stable:
 
 1. For each discovered suite: suite checks, parallel checks, then `afterParallel`.

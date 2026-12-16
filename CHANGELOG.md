@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- Added per-ID source suppression for both drivers. Invalid directives fail
+  analysis when any rule is enabled. To keep intentional helper polling
+  after the default TESTO027 expansion, place this directly above Sleep.
+
+```go
+//testolint:ignore-next-line TESTO027 bounded polling interval
+time.Sleep(interval)
+```
+
+
 - Added opt-in TESTO032 (fatal-in-goroutine), local parameter and receiver
   tracking, rule documentation and selection tests for both drivers.
 

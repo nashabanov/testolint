@@ -47,4 +47,7 @@ Branches, loops and short-circuit expressions interrupt inference. Arbitrary
 closures, async/deferred calls and TearDown bodies are excluded. Unknown calls
 receive no assumed phase. No automatic reorder fix is offered.
 
+For [local suppression](../configuration.md#local-suppression), target
+the reported phase transition.
+
 [Rule index](../rules.md) · [Configuration](../configuration.md#operation-symbols) · [Shared scope](../analysis-scope.md#optional-test-structure-checks)

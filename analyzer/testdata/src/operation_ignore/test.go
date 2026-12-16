@@ -41,3 +41,16 @@ func (*Suite) TestNestedArgument(t T) {
 	a.Step(t, "assert", func(t T) { verify() })
 	outer() // want "TESTO029"
 }
+
+func (*Suite) TestReportOnly(t T) {
+	//testolint:ignore-next-line TESTO031 assertion recorded elsewhere
+	verify()
+	action() // want "TESTO029" "TESTO030"
+}
+func related() {
+	//testolint:ignore-next-line TESTO029 this is not the primary site
+	action()
+}
+func (*Suite) TestRelated(t T) {
+	related() // want "TESTO029"
+}

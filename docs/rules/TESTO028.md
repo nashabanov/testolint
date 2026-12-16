@@ -55,4 +55,7 @@ func (*Suite) TestParent(t T) { // Valid
 }
 ```
 
+For [local suppression](../configuration.md#local-suppression), target
+the test method name.
+
 [Rule index](../rules.md) · [Configuration](../configuration.md#header-configuration) · [Shared scope](../analysis-scope.md#optional-test-structure-checks)

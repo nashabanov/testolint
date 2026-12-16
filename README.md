@@ -114,7 +114,15 @@ In the upcoming 0.11.0, default [TESTO027](docs/rules/TESTO027.md) follows
 direct local helper chains, including nested functions. Reports point to Sleep.
 
 Static checks cover supported source patterns and do not prove race freedom.
-Source-level suppression is not implemented. See [shared scope](docs/analysis-scope.md),
+For intentional polling use [ignore-next-line](docs/configuration.md#local-suppression)
+directly above the Sleep call, including inside helpers.
+
+```go
+//testolint:ignore-next-line TESTO027 bounded polling interval
+time.Sleep(interval)
+```
+
+See [shared scope](docs/analysis-scope.md),
 individual rule boundaries and the [diagnostic contract](docs/contract.md).
 
 ### Verified compatibility

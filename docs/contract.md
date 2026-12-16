@@ -16,8 +16,12 @@ for selection semantics, validation and migration instructions.
 A multi-ID checker executes once if any of its IDs is selected. Only selected
 IDs are reported. Disabling an owning rule does not transfer diagnostics to a
 related rule or remove semantic suppression of cascading errors. Only identical
-complete diagnostics are deduplicated, retaining the first occurrence. There is
-no analyzer-level source suppression syntax; driver exclusions are separate.
+complete diagnostics are deduplicated, retaining the first occurrence. [Local suppression](configuration.md#local-suppression)
+filters completed reports by ID and physical file and line of Diagnostic.Pos.
+End positions, related information and //line remapping have no effect.
+Validation precedes reporting for nonempty selections. A syntax or registry
+error is an analysis error without a rule ID. Driver exit policies still apply.
+Suppression leaves signature ownership, helper facts and phase events intact.
 
 ## Reports and fixes
 

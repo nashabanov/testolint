@@ -26,6 +26,10 @@ func runWithRules(p *analysis.Pass, rules ruleSet) (any, error) {
 	if len(rules.suites)+len(rules.parallel)+len(rules.afterParallel)+len(rules.runs)+len(rules.packages) == 0 {
 		return nil, nil
 	}
+	emit, err := directiveReporter(p)
+	if err != nil {
+		return nil, err
+	}
 	suites := discoverSuites(p)
 	var facts *callFacts
 	if len(rules.packages) > 0 || len(rules.runs) > 0 {
@@ -49,7 +53,7 @@ func runWithRules(p *analysis.Pass, rules ruleSet) (any, error) {
 		}
 	}
 	pass := *p
-	pass.Report = deduplicatingReporter(p.Report)
+	pass.Report = deduplicatingReporter(emit)
 
 	for _, suite := range suites {
 		for _, rule := range rules.suites {

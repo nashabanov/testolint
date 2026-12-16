@@ -45,4 +45,7 @@ imported bodies and stored function values are unknown. The walker stops at
 cycles, 32 helper edges or 4096 local expansions per root. Independent
 confirmed reports remain. Third-party assertions are outside scope.
 
+For [local suppression](../configuration.md#local-suppression), target
+the go statement.
+
 [Rule index](../rules.md)

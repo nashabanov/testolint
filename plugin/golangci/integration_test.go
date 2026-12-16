@@ -433,3 +433,33 @@ linters:
 		}
 	}
 }
+
+func TestIntegrationDirectives(t *testing.T) {
+	// Rebuilding a local plugin can retain the same custom driver version.
+	t.Setenv("GOLANGCI_LINT_CACHE", t.TempDir())
+	binary := os.Getenv("TESTOLINT_GOLANGCI_BINARY")
+	if binary == "" {
+		t.Skip("set TESTOLINT_GOLANGCI_BINARY")
+	}
+	path := filepath.Join(t.TempDir(), "config.yml")
+	config := `version: "2"
+linters:
+  default: none
+  enable: [testolint]
+  settings:
+    custom:
+      testolint:
+        type: module
+`
+	if err := os.WriteFile(path, []byte(config), 0600); err != nil {
+		t.Fatal(err)
+	}
+	for _, target := range []string{"badid", "badreason"} {
+		cmd := exec.Command(binary, "run", "--config", path, "./testdata/"+target)
+		cmd.Dir = "testdata/integration"
+		out, err := cmd.CombinedOutput()
+		if err == nil || !strings.Contains(string(out), "input.go:3:1") {
+			t.Errorf("%s: %v %s", target, err, out)
+		}
+	}
+}

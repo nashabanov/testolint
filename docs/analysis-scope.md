@@ -65,8 +65,7 @@ Unexported fields receive only `TESTO009`, without missing/type provider
 messages. Invalid test signatures suppress dependent parameter checks; invalid
 provider signatures suppress type mismatch checks. Identical diagnostics at the
 same position are emitted once. Independent problems may still produce multiple
-messages. Rule selection is available in both integrations; source-level
-suppression is not implemented.
+messages. Rule selection is available in both integrations; [local suppression](configuration.md#local-suppression) filters reports only.
 
 ## Global options
 

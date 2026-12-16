@@ -62,6 +62,23 @@ instance. For Go API usage, see [Contributing](../CONTRIBUTING.md#go-analysis-dr
 See the [diagnostic and configuration contract](contract.md) for stability,
 exit codes and suppression.
 
+## Local suppression
+
+```go
+//testolint:ignore-next-line TESTO027 bounded polling interval
+time.Sleep(interval)
+```
+
+Use a standalone line comment with the exact prefix, one registered
+case-sensitive ID and a nonempty reason. A disabled ID is valid. Both
+drivers validate directives before reports, except when selection is empty.
+Unknown IDs, lists, wildcard and malformed `//testolint:` directives produce
+a positioned analysis error. No file or block scopes or unused checks.
+
+Only the physical line immediately below in the same file matches. A blank
+line consumes the directive. Place it above the primary diagnostic, even
+when a helper contains the effect. See the [report contract](contract.md).
+
 ## Migrating to 0.9.0
 
 TESTO027 is now enabled by default following the maintainer's project audit.

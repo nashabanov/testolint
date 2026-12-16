@@ -58,4 +58,7 @@ Stored assertion helpers retain classification. Testify constructors and
 comparison utilities are excluded. Arbitrary closures, async/deferred calls and
 TearDown bodies are skipped. No automatic fix is offered.
 
+For [local suppression](../configuration.md#local-suppression), target
+the outer helper call or direct assertion.
+
 [Rule index](../rules.md) · [Configuration](../configuration.md#operation-symbols) · [Shared scope](../analysis-scope.md#optional-test-structure-checks)

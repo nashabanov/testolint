@@ -57,4 +57,7 @@ matched operation and its helper body, but evaluated receivers and arguments
 are still checked. Unknown operations are not assumed pure. Arbitrary closures,
 async/deferred calls and TearDown bodies are excluded. No automatic fix is offered.
 
+For [local suppression](../configuration.md#local-suppression), target
+the outer helper call or direct action.
+
 [Rule index](../rules.md) · [Configuration](../configuration.md#operation-symbols) · [Shared scope](../analysis-scope.md#optional-test-structure-checks)
