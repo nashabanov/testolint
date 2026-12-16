@@ -63,6 +63,7 @@ type operationWalker struct {
 	facts          *callFacts
 	bodies         localCalls
 	kinds          map[Symbol]ruleID
+	patterns       map[Symbol]ruleID
 	operations     []operation
 	events         []phaseEvent
 	collectPhases  bool
@@ -80,16 +81,20 @@ func checkStepCoverageWithConfig(p *analysis.Pass, s *suite, config StyleConfig)
 }
 
 func newOperationWalker(p *analysis.Pass, config StyleConfig) *operationWalker {
-	w := &operationWalker{pass: p, collectPhases: true, facts: collectCallFacts(p), bodies: indexLocalCalls(p), kinds: builtinAssertions(), helpers: map[*types.Func]helperFacts{}}
-	for _, symbol := range config.Assertions {
-		w.kinds[symbol] = "TESTO031"
+	w := &operationWalker{pass: p, collectPhases: true, facts: collectCallFacts(p), bodies: indexLocalCalls(p), kinds: builtinAssertions(), patterns: map[Symbol]ruleID{}, helpers: map[*types.Func]helperFacts{}}
+	// Built-ins are exact. Keep only configured patterns on the scan path.
+	add := func(symbols []Symbol, id ruleID) {
+		for _, symbol := range symbols {
+			if symbol.specificity() == 100 {
+				w.kinds[symbol] = id
+			} else {
+				w.patterns[symbol] = id
+			}
+		}
 	}
-	for _, symbol := range config.Actions {
-		w.kinds[symbol] = "TESTO029"
-	}
-	for _, symbol := range config.Ignore {
-		w.kinds[symbol] = ""
-	}
+	add(config.Assertions, "TESTO031")
+	add(config.Actions, "TESTO029")
+	add(config.Ignore, "")
 	return w
 }
 
@@ -334,9 +339,12 @@ func (s Symbol) matches(other Symbol) bool {
 	return pkg && match(s.Function, other.Function) && match(s.Receiver, other.Receiver) && match(s.Method, other.Method)
 }
 func (w *operationWalker) kind(symbol Symbol) (ruleID, bool) {
+	if id, ok := w.kinds[symbol]; ok {
+		return id, true
+	}
 	best := -1
 	var result ruleID
-	for pattern, id := range w.kinds {
+	for pattern, id := range w.patterns {
 		if pattern.matches(symbol) && pattern.specificity() > best {
 			best, result = pattern.specificity(), id
 		}

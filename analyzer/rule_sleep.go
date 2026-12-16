@@ -67,14 +67,14 @@ func checkSleep(p *analysis.Pass, facts *callFacts, suites []*suite) {
 			return
 		}
 		seen[body] = len(path)
-		for n := range ast.Preorder(body) {
+		ast.Inspect(body, func(n ast.Node) bool {
 			c, ok := n.(*ast.CallExpr)
 			if !ok {
-				continue
+				return true
 			}
 			fn := directFunction(p.TypesInfo, c.Fun)
 			if fn == nil {
-				continue
+				return true
 			}
 			if fn.Pkg() != nil && fn.Pkg().Path() == "time" && fn.Name() == "Sleep" && !reported[c] {
 				reported[c] = true
@@ -82,7 +82,8 @@ func checkSleep(p *analysis.Pass, facts *callFacts, suites []*suite) {
 			} else if edge, ok := bodies.resolve(fn, c, path); ok {
 				walk(edge.body, append(path, edge))
 			}
-		}
+			return true
+		})
 	}
 	root := func(body *ast.BlockStmt, _ types.Object) { walk(body, nil) }
 	for _, s := range suites {
