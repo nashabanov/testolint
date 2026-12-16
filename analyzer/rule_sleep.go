@@ -6,29 +6,9 @@ import (
 	"golang.org/x/tools/go/analysis"
 )
 
-func checkSleepBody(p *analysis.Pass, body *ast.BlockStmt) {
-	if body == nil {
-		return
-	}
-	ast.Inspect(body, func(n ast.Node) bool {
-		c, ok := n.(*ast.CallExpr)
-		if !ok {
-			return true
-		}
-		var obj types.Object
-		switch f := ast.Unparen(c.Fun).(type) {
-		case *ast.SelectorExpr:
-			obj = p.TypesInfo.ObjectOf(f.Sel)
-		case *ast.Ident:
-			obj = p.TypesInfo.ObjectOf(f)
-		}
-		if fn, ok := obj.(*types.Func); ok && fn.Pkg() != nil && fn.Pkg().Path() == "time" && fn.Name() == "Sleep" {
-			reportf(p, "TESTO027", c.Pos(), "avoid time.Sleep in tests; use polling or another condition-based wait")
-		}
-		return true
-	})
-}
-func checkSleepSuite(p *analysis.Pass, s *suite) {
+type bodyVisitor func(*ast.BlockStmt, types.Object)
+
+func visitSuiteBodies(s *suite, visit bodyVisitor) {
 	methods := append([]*method{}, s.hooks...)
 	for _, t := range s.tests {
 		methods = append(methods, t.method)
@@ -48,20 +28,15 @@ func checkSleepSuite(p *analysis.Pass, s *suite) {
 		} else if !isHookMethod(m.fn.Name()) || sig.Params().Len() != 1 {
 			continue
 		}
-		checkSleepBody(p, m.decl.Body)
+		if m.decl.Body != nil {
+			visit(m.decl.Body, m.fn.Origin().Type().(*types.Signature).Params().At(0))
+		}
 	}
 }
-func checkSleepCallbacks(p *analysis.Pass, facts *callFacts) {
+func visitRunnerBodies(p *analysis.Pass, facts *callFacts, visit bodyVisitor) {
 	for _, c := range facts.calls {
-		var obj types.Object
-		switch f := runFunctionExpr(c.Fun).(type) {
-		case *ast.SelectorExpr:
-			obj = p.TypesInfo.ObjectOf(f.Sel)
-		case *ast.Ident:
-			obj = p.TypesInfo.ObjectOf(f)
-		}
-		fn, ok := obj.(*types.Func)
-		if !ok || fn.Pkg() == nil || fn.Pkg().Path() != testoImportPath {
+		fn := directFunction(p.TypesInfo, c.Fun)
+		if fn == nil || fn.Pkg() == nil || fn.Pkg().Path() != testoImportPath {
 			continue
 		}
 		if fn.Name() != "Run" && fn.Name() != "RunTest" && fn.Name() != "Test" {
@@ -69,15 +44,49 @@ func checkSleepCallbacks(p *analysis.Pass, facts *callFacts) {
 		}
 		for _, arg := range c.Args {
 			if lit, ok := ast.Unparen(arg).(*ast.FuncLit); ok {
-				checkSleepBody(p, lit.Body)
+				sig := p.TypesInfo.TypeOf(lit).(*types.Signature)
+				if sig.Params().Len() == 0 {
+					visit(lit.Body, nil)
+				} else {
+					visit(lit.Body, sig.Params().At(0))
+				}
 			}
 		}
 	}
 }
 
 func checkSleep(p *analysis.Pass, facts *callFacts, suites []*suite) {
-	for _, s := range suites {
-		checkSleepSuite(p, s)
+	bodies := indexLocalCalls(p)
+	// The lexical result is independent of argument values. Revisit only
+	// when a shorter path gives the body a larger remaining budget.
+	seen := map[*ast.BlockStmt]int{}
+	reported := map[*ast.CallExpr]bool{}
+	var walk func(*ast.BlockStmt, callPath)
+	walk = func(body *ast.BlockStmt, path callPath) {
+		if depth, ok := seen[body]; ok && depth <= len(path) {
+			return
+		}
+		seen[body] = len(path)
+		for n := range ast.Preorder(body) {
+			c, ok := n.(*ast.CallExpr)
+			if !ok {
+				continue
+			}
+			fn := directFunction(p.TypesInfo, c.Fun)
+			if fn == nil {
+				continue
+			}
+			if fn.Pkg() != nil && fn.Pkg().Path() == "time" && fn.Name() == "Sleep" && !reported[c] {
+				reported[c] = true
+				report(p, "TESTO027", analysis.Diagnostic{Pos: c.Pos(), Message: "avoid time.Sleep in tests; use polling or another condition-based wait", Related: path.related()})
+			} else if edge, ok := bodies.resolve(fn, c, path); ok {
+				walk(edge.body, append(path, edge))
+			}
+		}
 	}
-	checkSleepCallbacks(p, facts)
+	root := func(body *ast.BlockStmt, _ types.Object) { walk(body, nil) }
+	for _, s := range suites {
+		visitSuiteBodies(s, root)
+	}
+	visitRunnerBodies(p, facts, root)
 }

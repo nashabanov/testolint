@@ -108,6 +108,9 @@ so unclassified calls in deeper or imported helpers may remain unchecked.
 
 ## Scope and limitations
 
+In the upcoming 0.11.0, default [TESTO027](docs/rules/TESTO027.md) follows
+direct local helper chains, including nested functions. Reports point to Sleep.
+
 Static checks cover supported source patterns and do not prove race freedom.
 Source-level suppression is not implemented. See [shared scope](docs/analysis-scope.md),
 individual rule boundaries and the [diagnostic contract](docs/contract.md).

@@ -9,7 +9,7 @@ type S struct{ testo.Suite[*testo.T] }
 
 func (*S) TestSleep(t *testo.T)  { time.Sleep(0) }       // want "TESTO027"
 func (*S) BeforeEach(t *testo.T) { defer time.Sleep(0) } // want "TESTO027"
-func helper()                    { time.Sleep(0) }
+func helper()                    { time.Sleep(0) }       // want "TESTO027"
 func (*S) TestGood(t *testo.T)   { helper() }
 
 func callbacks(t *testo.T) {

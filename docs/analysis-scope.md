@@ -1,7 +1,8 @@
 # Shared analysis scope
 
-These checks inspect supported source patterns without running tests. No SSA or
-interprocedural analysis is used. Rule pages describe narrower boundaries;
+These checks inspect supported source patterns without running tests. Direct local calls with available bodies are followed up to 32 helper edges
+for TESTO027. Cycles, exhausted paths, interface dispatch and imported bodies
+remain unknown. Independent findings survive. No SSA is used. Rule pages describe narrower boundaries;
 a clean result is not proof of race freedom.
 
 ## Suite discovery

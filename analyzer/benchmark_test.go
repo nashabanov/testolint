@@ -164,9 +164,17 @@ func BenchmarkPipelinePrerequisites(b *testing.B) {
 // BenchmarkStructureSharedHelper excludes loading and type checking. Every test
 // calls the same helper, making repeated helper analysis visible in scaling.
 func BenchmarkStructureSharedHelper(b *testing.B) {
-	for _, size := range []int{1, 10, 100} {
+	for _, graph := range []struct {
+		name string
+		size int
+		body string
+	}{
+		{"shared", 1, "leaf(t)"}, {"shared", 10, "leaf(t)"}, {"shared", 100, "leaf(t)"},
+		{"chain", 1, "middle(t)"}, {"cycle", 1, "middle(t); helper(t)"},
+	} {
+		size := graph.size
 		for _, enabled := range []bool{false, true} {
-			b.Run(fmt.Sprintf("tests=%d/enabled=%t", size, enabled), func(b *testing.B) {
+			b.Run(fmt.Sprintf("%s/tests=%d/enabled=%t", graph.name, size, enabled), func(b *testing.B) {
 				b.StopTimer()
 				source := `package benchmarkfixture
 import (
@@ -178,7 +186,9 @@ type T = *Context
 type Suite struct{testo.Suite[T]}
 func action(){}
 func verify(){}
-func helper(t T){a.Step(t,"act",func(t T){action()});a.Step(t,"assert",func(t T){verify()})}
+func helper(t T){` + graph.body + `}
+func middle(t T){leaf(t)}
+func leaf(t T){a.Step(t,"act",func(t T){action()});a.Step(t,"assert",func(t T){verify()})}
 `
 				for i := 0; i < size; i++ {
 					source += fmt.Sprintf("func (*Suite) TestCase%d(t T){helper(t)}\n", i)

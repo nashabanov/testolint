@@ -4,7 +4,14 @@ policy; enabled by default.
 
 Avoid time.Sleep in Testo tests and hooks; use polling or condition-based waiting.
 
-Violation: `time.Sleep(time.Second)` in a Testo test.
+Violation with imports `time` and `github.com/ozontech/testo`
+
+```go
+type Suite struct{ testo.Suite[*testo.T] }
+func (Suite) TestWait(t *testo.T) { wait() }
+func wait() { pause() }
+func pause() { time.Sleep(time.Second) } // TESTO027
+```
 
 Valid: wait for an explicit completion signal with a timeout. In this fragment,
 `done` is a channel closed by the operation when it finishes; `t` is the Testo context.
@@ -24,7 +31,9 @@ bounded timeout instead of assuming a fixed sleep is long enough.
 TESTO027 checks local valid Testo tests, lifecycle hooks and literal callbacks to
 `testo.Run`, `testo.RunTest` and `testo.Test`, including nested functions. It
 recognizes direct standard-library `time.Sleep` calls, including renamed and dot
-imports. Helpers, Cases providers, imported bodies and function-variable calls
+imports. Direct local helper chains are followed even without a context parameter,
+including go, defer and uninvoked nested closures. The first path is related
+to one report per Sleep. Providers as independent roots, imported bodies and function-variable calls
 are outside its scope. No automatic replacement is offered.
 
 Malformed test names (such as `Testfoo`) are handled by TESTO007 and do not

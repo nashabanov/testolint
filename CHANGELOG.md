@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Default TESTO027 now follows local helper chains and reports each Sleep once
+  with its caller path. Added bounded local call resolution, regression examples
+  and benchmarks for shared helpers, chains and cycles.
+
 ## 0.10.0
 
 ### Added

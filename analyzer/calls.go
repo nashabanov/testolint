@@ -100,15 +100,7 @@ func (f *callFacts) function(info *types.Info, expr ast.Expr) *types.Func {
 			fun = runFunctionExpr(value)
 		}
 	}
-	var obj types.Object
-	switch fun := fun.(type) {
-	case *ast.Ident:
-		obj = info.ObjectOf(fun)
-	case *ast.SelectorExpr:
-		obj = info.ObjectOf(fun.Sel)
-	}
-	fn, _ := obj.(*types.Func)
-	return fn
+	return directFunction(info, fun)
 }
 
 func (f *callFacts) value(info *types.Info, expr ast.Expr) ast.Expr {
