@@ -80,8 +80,7 @@ func (*Suite) TestStoredClosure(t T) { // want "TESTO028.*Title or Titlef, Tags"
 	_ = func() { alias := t; alias.Title("unused"); alias.Tags("unused") }
 }
 
-// Known limitation: passing the context to Step suppresses missing metadata.
-func (*Suite) TestMissingWithStep(t T) {
+func (*Suite) TestMissingWithStep(t T) { // want "TESTO028.*Title or Titlef, Tags"
 	a.Step(t, "work", func(t T) { t.Log("nothing") })
 }
 
@@ -100,3 +99,20 @@ type GenericTests[C HeaderContext] struct{ testo.Suite[C] }
 func (GenericTests[C]) TestGeneric(t C)     { t.Title("generic test"); t.Tags("smoke") }
 func (GenericTests[C]) TestMissingTags(t C) { t.Title("title") } // want "TESTO028.*missing required test metadata: Tags"
 type PromotedTests struct{ GenericTests[T] }
+
+func (*Suite) TestChild(t T) { // want "TESTO028.*Tags"
+	t.Title("parent")
+	a.Step(t, "child", func(child T) { child.Tags("child") })
+}
+func (*Suite) TestCaptured(t T) {
+	a.Step(t, "child", func(child T) { t.Title("captured"); t.Tags("parent") })
+}
+func (*Suite) TestUnknownCallback(t T) {
+	callback := func(child T) { t.Tags("maybe") }
+	a.Step(t, "child", callback)
+}
+func (*Suite) TestShadow(t T) { // want "TESTO028.*Title or Titlef, Tags"
+	if condition {
+		a.Step(t, "shadow", func(t T) { t.Title("child"); t.Tags("child") })
+	}
+}

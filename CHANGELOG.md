@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Fixed missed TESTO028 reports for ordinary Allure Step calls. Documented
+  child-only metadata, shadowing and conservative parent capture handling.
+
 - TESTO029/031 now report uncovered operations across local helper chains at
   the outer callsite with related locations. TESTO030 retains one-hop ordering.
   Updated Allure examples and analysis boundaries.

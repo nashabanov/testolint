@@ -112,13 +112,6 @@ func collectHeader(p *analysis.Pass, body *ast.BlockStmt, context types.Object, 
 				if _, ok := n.(*ast.FuncLit); ok {
 					return false
 				}
-				if call, ok := n.(*ast.CallExpr); ok {
-					for _, arg := range call.Args {
-						if sameObject(p.TypesInfo, arg, context) {
-							unknown = true
-						}
-					}
-				}
 				if block, ok := n.(*ast.BlockStmt); ok {
 					if collectHeader(p, block, context, config, uncertain, uncertain) {
 						unknown = true
@@ -131,25 +124,7 @@ func collectHeader(p *analysis.Pass, body *ast.BlockStmt, context types.Object, 
 		case *ast.BranchStmt, *ast.ReturnStmt, *ast.LabeledStmt:
 			return true
 		}
-		ast.Inspect(stmt, func(n ast.Node) bool {
-			if _, ok := n.(*ast.FuncLit); ok {
-				return false
-			}
-			if call, ok := n.(*ast.CallExpr); ok {
-				for _, arg := range call.Args {
-					if sameObject(p.TypesInfo, arg, context) {
-						unknown = true
-					}
-				}
-				if sel, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr); ok && sameObject(p.TypesInfo, sel.X, context) {
-					fn := p.TypesInfo.ObjectOf(sel.Sel)
-					if fn == nil || fn.Pkg() == nil || (fn.Pkg().Path() != allureImportPath && fn.Pkg().Path() != testoImportPath) {
-						unknown = true
-					}
-				}
-			}
-			return true
-		})
+
 	}
 	return unknown
 }
@@ -165,6 +140,9 @@ func headerContextEscapes(p *analysis.Pass, node ast.Node, context types.Object)
 			return false
 		}
 		if call, ok := n.(*ast.CallExpr); ok {
+			if transparentStep(p.TypesInfo, call, context) {
+				allowed[ast.Unparen(call.Args[0])] = true
+			}
 			if sel, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr); ok && sameObject(p.TypesInfo, sel.X, context) {
 				fn := p.TypesInfo.ObjectOf(sel.Sel)
 				if fn != nil && fn.Pkg() != nil && (fn.Pkg().Path() == allureImportPath || fn.Pkg().Path() == testoImportPath) {
@@ -178,4 +156,25 @@ func headerContextEscapes(p *analysis.Pass, node ast.Node, context types.Object)
 		return true
 	})
 	return unknown
+}
+
+// Only exempt the specific parent argument. Other arguments (including
+// options) are still checked for escapes by headerContextEscapes.
+func transparentStep(info *types.Info, call *ast.CallExpr, parent types.Object) bool {
+	if len(call.Args) < 3 || !sameObject(info, call.Args[0], parent) {
+		return false
+	}
+	if symbolOf(directFunction(info, call.Fun)) != (Symbol{Package: allureImportPath, Function: "Step"}) {
+		return false
+	}
+	callback, ok := ast.Unparen(call.Args[2]).(*ast.FuncLit)
+	if !ok {
+		return false
+	}
+	for node := range ast.Preorder(callback.Body) {
+		if id, ok := node.(*ast.Ident); ok && info.Uses[id] == parent {
+			return false
+		}
+	}
+	return true
 }

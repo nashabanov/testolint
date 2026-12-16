@@ -90,11 +90,11 @@ Browse [parallel lifecycle](docs/rules/TESTO014.md),
 [context construction](docs/rules/TESTO021.md) and
 [provider initialization](docs/rules/TESTO023.md) checks in the catalog.
 
-In 0.10.0, [TESTO028](docs/rules/TESTO028.md) checks configured
+[TESTO028](docs/rules/TESTO028.md) checks configured
 required Allure metadata in valid local tests and their effective BeforeEach.
 Unknown sources, context aliases and stored method values suppress unproven
-absence. Passing the context to `allure.Step` currently also suppresses this
-check; see [analysis boundaries](docs/rules/TESTO028.md#analysis-boundaries).
+absence. A direct `allure.Step` with a literal callback that does not capture the
+parent keeps this check active; see [analysis boundaries](docs/rules/TESTO028.md#analysis-boundaries).
 
 ### Allure operation configuration
 

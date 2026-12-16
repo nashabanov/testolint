@@ -37,9 +37,22 @@ still reported. Unavailable hooks, context aliases, stored method values and
 opaque calls receiving the context suppress unproven absence. Uninvoked
 closures contribute nothing. No automatic fix is offered.
 
-**Known limitation:** passing the context to `allure.Step` also suppresses this
-check, even without the required metadata. Child-step metadata does not satisfy
-the parent header, but callbacks can capture the outer context; the checker does
-not yet distinguish these cases. A clean result is not proof of complete metadata.
+A direct `allure.Step` with a literal callback keeps the parent check active.
+The child parameter is a different object even if it has the same name.
+A callback referencing the parent (even a read) or a nonliteral callback
+leaves the result unknown. Metadata is not inferred through helpers.
+
+With the configuration above and `allure "github.com/ozontech/testo-allure"`
+
+```go
+func (*Suite) TestChild(t T) { // TESTO028 missing parent Title and Tags
+    allure.Step(t, "work", func(t T) { t.Title("child"); t.Tags("child") })
+}
+func (*Suite) TestParent(t T) { // Valid
+    t.Title("parent")
+    t.Tags("smoke")
+    allure.Step(t, "work", func(child T) {})
+}
+```
 
 [Rule index](../rules.md) · [Configuration](../configuration.md#header-configuration) · [Shared scope](../analysis-scope.md#optional-test-structure-checks)
