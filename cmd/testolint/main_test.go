@@ -208,3 +208,25 @@ func TestOperationPatternsCLI(t *testing.T) {
 		})
 	}
 }
+
+func TestHelperCLI(t *testing.T) {
+	binary := filepath.Join(t.TempDir(), "testolint")
+	if out, err := exec.Command("go", "build", "-o", binary, ".").CombinedOutput(); err != nil {
+		t.Fatalf("%v: %s", err, out)
+	}
+	cmd := exec.Command(binary, "-disable-all", "-enable=TESTO028,TESTO029,TESTO031,TESTO032", `-style-config={"header":{"required":[["Title"]]},"actions":[{"package":"testolint-style-integration/helpers","function":"action"}]}`, "./helpers")
+	cmd.Dir = "../../plugin/golangci/testdata/integration/testdata/style"
+	out, err := cmd.CombinedOutput()
+	exit, ok := errors.AsType[*exec.ExitError](err)
+	if !ok || exit.ExitCode() != 3 {
+		t.Fatalf("%v: %s", err, out)
+	}
+	if !strings.Contains(string(out), "call to middle") || !strings.Contains(string(out), "call to leaf") || !strings.Contains(string(out), "Testo Fatal terminates") {
+		t.Errorf("missing helper path: %s", out)
+	}
+	for _, id := range []string{"TESTO028", "TESTO029", "TESTO031", "TESTO032"} {
+		if strings.Count(string(out), id+":") != 1 {
+			t.Errorf("expected one %s: %s", id, out)
+		}
+	}
+}

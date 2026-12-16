@@ -1,13 +1,13 @@
 # Shared analysis scope
 
 These checks inspect supported source patterns without running tests. Direct local calls with available bodies are followed up to 32 helper edges
-for TESTO027. Cycles, exhausted paths, interface dispatch and imported bodies
+for TESTO027, TESTO029, TESTO031 and TESTO032. Cycles, exhausted paths, interface dispatch and imported bodies
 remain unknown. Independent findings survive. No SSA is used. Rule pages describe narrower boundaries;
 a clean result is not proof of race freedom.
 
 ## Suite discovery
 
-- Suite discovery uses Testo v1.8.0's private marker and recognizes package-level
+- Suite discovery uses the private marker in Testo v1.8.0 and v1.9.0 and recognizes package-level
   named structs embedding `testo.Suite[T]` directly or indirectly, including
   aliases and pointer embedding. Aliases do not duplicate suites. Generic suite
   declarations are skipped by suite rules; instantiated calls support run checks.

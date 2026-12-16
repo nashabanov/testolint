@@ -314,6 +314,10 @@ func TestIntegrationStructure(t *testing.T) {
 		{"relaxed", "./phases", "phases: {strict: false}", "TESTO030", 1},
 		{"assertions", "./assertions", "phases: {strict: true}", "TESTO031", 4},
 		{"actions", "./phases", "phases: {strict: true}", "TESTO029", 4},
+		{"helper-header", "./helpers", "header: {required: [[Title]]}", "TESTO028", 1},
+		{"helper-action", "./helpers", "phases: {}", "TESTO029", 1},
+		{"helper-assert", "./helpers", "phases: {}", "TESTO031", 1},
+		{"helper-fatal", "./helpers", "phases: {}", "TESTO032", 1},
 		{"header", "./header", "header: {required: [[Title, Titlef]]}", "TESTO028", 1},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -332,6 +336,7 @@ linters:
             ` + tc.settings + `
             actions:
               - {package: testolint-style-integration/phases, function: action}
+              - {package: testolint-style-integration/helpers, function: action}
             assertions:
               - {package: testolint-style-integration/phases, function: verify}
 `

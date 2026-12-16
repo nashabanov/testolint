@@ -86,6 +86,54 @@ TESTOLINT_GOLANGCI_BINARY="$PWD/bin/golangci-lint" go test ./plugin/golangci -ru
 Rebuild after source changes. CI builds the custom binary and runs integration
 checks; an older binary does not verify the current checkout.
 
+### Checking the Testo matrix
+
+Build the custom binary above from the current sources first. From the
+checkout root, run the following in a temporary copy for each exact version.
+The two nested modules resolve independently. A fresh lint cache avoids
+stale results when different local builds have the same custom version.
+These synthetic violations are analyzed statically. Only the clean package
+runs its tests in the fixture modules.
+
+```sh
+set -eu
+export GOWORK=off
+export GOTOOLCHAIN=go1.27.1
+export TESTOLINT_GOLANGCI_BINARY="$PWD/bin/golangci-lint"
+go version
+"$TESTOLINT_GOLANGCI_BINARY" version
+base=$(mktemp -d)
+echo "Temporary copies and caches in $base"
+for v in v1.8.0 v1.9.0; do
+ (
+ root="$base/$v"
+ mkdir "$root"
+ cp -R analyzer cmd plugin go.mod go.sum "$root/"
+ cd "$root"
+ export GOLANGCI_LINT_CACHE="$base/cache-$v"
+ fixture=plugin/golangci/testdata/integration
+ for mod in "$fixture" "$fixture/testdata/style";do
+ (
+ cd "$mod"
+ go mod edit -require=github.com/ozontech/testo@$v
+ go mod download github.com/ozontech/testo@$v
+ go list -m github.com/ozontech/testo
+ test "$(go list -m -f '{{.Version}}' github.com/ozontech/testo)" = "$v"
+ if [ "$mod" != "$fixture" ];then
+ go list -m github.com/ozontech/testo-allure
+ test "$(go list -m -f '{{.Version}}' github.com/ozontech/testo-allure)" = v1.5.0
+ go test ./... -run '^$' -count=1
+ else
+ go test ./clean -count=1
+ fi
+ )
+ done
+ go test ./cmd/testolint -count=1 -v
+ go test ./plugin/golangci -run '^TestIntegration' -count=1 -v
+ )
+done
+```
+
 ## Benchmarks
 
 Run analyzer benchmarks with `make bench`. They report time and allocations for

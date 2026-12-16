@@ -100,7 +100,7 @@ parent keeps this check active; see [analysis boundaries](docs/rules/TESTO028.md
 
 ### Allure operation configuration
 
-Optional TESTO029/032 checks support groups of typed client methods and package
+Optional TESTO029/031 checks support groups of typed client methods and package
 functions, with exact exceptions that exclude local helper bodies but still
 analyze evaluated receivers and arguments; see [configuration](docs/configuration.md#grouped-operations).
 TESTO030 defaults to relaxed Action/Assert sequences; strict AAA is opt-in.
@@ -127,13 +127,15 @@ individual rule boundaries and the [diagnostic contract](docs/contract.md).
 
 ### Verified compatibility
 
-Version 0.10.0 is verified with:
+The unreleased 0.11.0 changes were checked locally with both drivers.
 
 | Go | Testo | Testo Allure | Custom golangci-lint |
 | --- | --- | --- | --- |
 | 1.27.1 | 1.8.0 | 1.5.0 | 2.14.0 |
+| 1.27.1 | 1.9.0 | 1.5.0 | 2.14.0 |
 
-CI uses this combination for CLI and freshly built plugin integration checks.
+CI pins Testo 1.8.0. The [local matrix](CONTRIBUTING.md#checking-the-testo-matrix)
+checks both the integration module and its nested Allure module.
 The minimum Go requirement does not imply verification of every newer toolchain
 or dependency version. Other combinations are unverified.
 

@@ -66,10 +66,13 @@ go test ./analyzer -run '^$' -bench '^BenchmarkStructureSharedHelper$' -benchmem
 ```
 
 This compares registry defaults with TESTO029–031 enabled, using the same helper
-from 1, 10 and 100 tests. Loading and type checking are excluded. Structure checks share one lazy walker across Allure suites in an analyzer
+from 1, 10 and 100 tests, plus a three-helper chain and a cycle.
+Exact operation symbols use a map lookup. Only wildcard patterns require a scan.
+Loading and type checking are excluded. Structure checks share one lazy walker across Allure suites in an analyzer
 invocation. The walker collects call facts and local declarations once, then
 caches context-independent helper operations and phase events. Each use rebases
-the callsite and outer coverage without mutating the cached summary. Shallow summaries retain uncovered local call edges. TESTO029/031
+the callsite and outer coverage without mutating the cached summary.
+Shallow summaries retain uncovered local call edges. TESTO029/031
 expand them per outer callsite, skipping cycles and repeated diamond paths.
 Only direct summary events enter TESTO030. Paths show intermediate calls
 and the original operation in related information. State is not shared between analyzer runs.

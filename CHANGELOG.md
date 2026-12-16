@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Verified standalone CLI and a rebuilt custom golangci-lint 2.14.0 against
+  Testo 1.8.0 and 1.9.0 with Allure 1.5.0 and Go 1.27.1. Added a real-Allure
+  helper fixture, dot-import coverage and reproducible matrix instructions.
+
 - Reduced Allure operation lookup cost by scanning only wildcard patterns.
   Kept lexical Sleep traversal on ast.Inspect to limit allocations.
 
