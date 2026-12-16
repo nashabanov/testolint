@@ -20,6 +20,7 @@ type ruleMeta struct {
 // Existing correctness and policy rules are enabled by default. Class does not
 // determine enablement. Each rule links to its own documentation page.
 var registry = map[ruleID]ruleMeta{
+	"TESTO032": {Name: "fatal-in-goroutine", Class: correctness, DocURL: ruleDocURL + "/TESTO032.md"},
 	"TESTO030": {Name: "test-phase-order", Class: style, DocURL: ruleDocURL + "/TESTO030.md"},
 	"TESTO029": {Name: "unreported-action", Class: style, DocURL: ruleDocURL + "/TESTO029.md"},
 	"TESTO031": {Name: "assert-inside-step", Class: style, DocURL: ruleDocURL + "/TESTO031.md"},
@@ -81,6 +82,7 @@ var registrations = []ruleRegistration{
 	{ids: []ruleID{"TESTO010"}, suite: checkEmptyCases},
 	{ids: []ruleID{"TESTO011"}, suite: checkEmptySuite},
 	{ids: []ruleID{"TESTO027"}, packageCheck: checkSleep},
+	{ids: []ruleID{"TESTO032"}, packageCheck: checkFatal},
 	{ids: []ruleID{"TESTO014"}, parallel: checkSharedBeforeEachWrite},
 	{ids: []ruleID{"TESTO015"}, parallel: checkSharedFixtureCleanup},
 	{ids: []ruleID{"TESTO016"}, parallel: checkSharedTestContext},

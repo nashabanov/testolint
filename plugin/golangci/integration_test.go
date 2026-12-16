@@ -400,3 +400,36 @@ linters:
 		})
 	}
 }
+
+func TestIntegrationFatal(t *testing.T) {
+	binary := os.Getenv("TESTOLINT_GOLANGCI_BINARY")
+	if binary == "" {
+		t.Skip("set TESTOLINT_GOLANGCI_BINARY")
+	}
+	for _, setting := range []string{"{}", "{disable: [TESTO032]}", "{enable: [TESTO032]}"} {
+		config := `version: "2"
+linters:
+  default: none
+  enable: [testolint]
+  settings:
+    custom:
+      testolint:
+        type: module
+        settings: ` + setting + "\n"
+		path := filepath.Join(t.TempDir(), "config.yml")
+		if err := os.WriteFile(path, []byte(config), 0600); err != nil {
+			t.Fatal(err)
+		}
+		cmd := exec.Command(binary, "run", "--config", path, "./testdata/fatal")
+		cmd.Dir = "testdata/integration"
+		out, err := cmd.CombinedOutput()
+		if strings.Contains(setting, "enable") {
+			exit, ok := errors.AsType[*exec.ExitError](err)
+			if !ok || exit.ExitCode() != 1 || strings.Count(string(out), "TESTO032:") != 1 {
+				t.Fatalf("%s: %v %s", setting, err, out)
+			}
+		} else if err != nil || strings.Contains(string(out), "TESTO032:") {
+			t.Fatalf("%s: %v %s", setting, err, out)
+		}
+	}
+}

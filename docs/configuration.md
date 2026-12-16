@@ -6,7 +6,7 @@ individual defaults.
 
 Both integrations use the same selection model:
 
-1. Start with each rule's registry default. Correctness and policy rules are enabled; style rules are opt-in.
+1. Start with each rule's registry default. TESTO001–024 and TESTO027 are enabled. Style rules and TESTO032 are opt-in.
 2. With `disable-all`, start with no rules enabled instead.
 3. Apply explicit `enable` and `disable` lists. An ID in both lists is an error,
    regardless of flag or YAML key order. Duplicate and unknown IDs are errors.

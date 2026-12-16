@@ -12,6 +12,7 @@ import (
 
 func TestAnalyzer(t *testing.T) {
 	tests := []string{
+		"fatal_async",
 		"operation_ignore", "operation_patterns",
 		"header_no_hook",
 		"assertions",
@@ -57,6 +58,9 @@ func TestAnalyzer(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt, func(t *testing.T) {
 			analyzer := Analyzer
+			if tt == "fatal_async" {
+				analyzer, _ = New(Config{DisableAll: true, Enable: []string{"TESTO032"}})
+			}
 
 			if tt == "operation_ignore" {
 				strict := true

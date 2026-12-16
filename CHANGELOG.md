@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Added opt-in TESTO032 (fatal-in-goroutine), local parameter and receiver
+  tracking, rule documentation and selection tests for both drivers.
+
 - Fixed missed TESTO028 reports for ordinary Allure Step calls. Documented
   child-only metadata, shadowing and conservative parent capture handling.
 

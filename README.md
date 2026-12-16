@@ -77,8 +77,10 @@ and the [changelog](CHANGELOG.md).
 
 ## Rules
 
-The [rule catalog](docs/rules.md) lists all 31 checks, examples and remedies.
-The 25 correctness/policy checks are enabled by default; six style checks are opt-in.
+The [rule catalog](docs/rules.md) lists all 32 checks, examples and remedies.
+The 25 defaults remain enabled. Six style checks and
+[TESTO032](docs/rules/TESTO032.md) are opt-in. TESTO032 tracks Testo Fatal,
+FailNow and Skip calls in explicit goroutines through direct local helpers.
 Policy findings can flag intentional code and do not necessarily indicate a runtime failure.
 
 <a id="parallel-lifecycle-checks"></a>
@@ -98,7 +100,7 @@ parent keeps this check active; see [analysis boundaries](docs/rules/TESTO028.md
 
 ### Allure operation configuration
 
-Optional TESTO029/031 checks support groups of typed client methods and package
+Optional TESTO029/032 checks support groups of typed client methods and package
 functions, with exact exceptions that exclude local helper bodies but still
 analyze evaluated receivers and arguments; see [configuration](docs/configuration.md#grouped-operations).
 TESTO030 defaults to relaxed Action/Assert sequences; strict AAA is opt-in.

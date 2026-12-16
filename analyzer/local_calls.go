@@ -69,3 +69,50 @@ func (path callPath) related() []analysis.RelatedInformation {
 	}
 	return result
 }
+
+// A binding maps the callee's parameter or receiver to its originating
+// test or runner parameter. An absent entry is unknown.
+type contextBindings map[types.Object]types.Object
+
+func (b contextBindings) origin(info *types.Info, x ast.Expr) types.Object {
+	if x == nil {
+		return nil
+	}
+	if id, ok := ast.Unparen(x).(*ast.Ident); ok {
+		return b[info.ObjectOf(id)]
+	}
+	return nil
+}
+
+func callInputs(info *types.Info, c *ast.CallExpr) (ast.Expr, []ast.Expr) {
+	if sel, ok := runFunctionExpr(c.Fun).(*ast.SelectorExpr); ok {
+		if selection := info.Selections[sel]; selection != nil {
+			switch selection.Kind() {
+			case types.MethodVal:
+				return sel.X, c.Args
+			case types.MethodExpr:
+				if len(c.Args) > 0 {
+					return c.Args[0], c.Args[1:]
+				}
+			}
+		}
+	}
+	return nil, c.Args
+}
+
+func (b contextBindings) bind(info *types.Info, c *ast.CallExpr, sig *types.Signature, capture bool) contextBindings {
+	next := contextBindings{}
+	if capture {
+		for obj, root := range b {
+			next[obj] = root
+		}
+	}
+	receiver, args := callInputs(info, c)
+	if sig.Recv() != nil {
+		next[sig.Recv()] = b.origin(info, receiver)
+	}
+	for i := 0; i < len(args) && i < sig.Params().Len(); i++ {
+		next[sig.Params().At(i)] = b.origin(info, args[i])
+	}
+	return next
+}

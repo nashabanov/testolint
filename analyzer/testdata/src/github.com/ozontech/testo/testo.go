@@ -42,3 +42,10 @@ func (*T) Logf(string, ...any) {}
 func Run[T CommonT](t T, name string, f func(T), options ...any) bool { return true }
 func RunTest[T CommonT](t any, f func(T), options ...any) bool        { return true }
 func Test[T CommonT](f func(T), options ...any) func(*testing.T)      { return nil }
+
+func (*T) Fatal(...any)          {}
+func (*T) Fatalf(string, ...any) {}
+func (*T) FailNow()              {}
+func (*T) SkipNow()              {}
+func (*T) Skipf(string, ...any)  {}
+func (*T) Error(...any)          {}

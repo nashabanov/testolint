@@ -2,8 +2,8 @@
 
 <a id="rule-examples-and-remedies"></a>
 
-Both the CLI and golangci-lint run the same 31 rules. All 25 correctness/policy
-rules are enabled by default; the six style rules are opt-in.
+Both the CLI and golangci-lint run the same 32 rules. The 25 existing defaults remain enabled.
+Six style checks and TESTO032 are opt-in.
 
 - **Correctness:** Testo contract violations, missing execution and concrete lifecycle hazards.
 - **Policy:** checks that can flag intentional code, including unused providers and shared-field ownership.
@@ -49,3 +49,4 @@ The table's names, classes and defaults are checked against the rule registry.
 | <a id="testo029"></a>[`TESTO029`](rules/TESTO029.md) | `unreported-action` | style | disabled | No | Coverage of configured actions by Step/Setup. |
 | <a id="testo030"></a>[`TESTO030`](rules/TESTO030.md) | `test-phase-order` | style | disabled | No | Ordered Setup, configured actions and assertions. |
 | <a id="testo031"></a>[`TESTO031`](rules/TESTO031.md) | `assert-inside-step` | style | disabled | No | Coverage of configured assertions by Step/Setup. |
+| <a id="testo032"></a>[`TESTO032`](rules/TESTO032.md) | `fatal-in-goroutine` | correctness | disabled | No | Testo termination from a user goroutine. |

@@ -25,6 +25,9 @@ func TestCLI(t *testing.T) {
 		code, diagnostics int
 		flags             []string
 	}{
+		{"fatal-default", "./testdata/fatal", nil, 0, 0, nil},
+		{"fatal-off", "./testdata/fatal", nil, 0, 0, []string{"-disable=TESTO032"}},
+		{"fatal-on", "./testdata/fatal", []string{"TESTO032:"}, 3, 1, []string{"-enable=TESTO032"}},
 		{"sleep-default", "./testdata/sleep", []string{"TESTO007:", "TESTO027:", "(https://github.com/nashabanov/testolint/blob/main/docs/rules/TESTO027.md)"}, 3, 2, nil},
 		{"sleep-disabled", "./testdata/sleep", []string{"TESTO007:"}, 3, 1, []string{"-disable=TESTO027"}},
 		{"sleep-only", "./testdata/sleep", []string{"TESTO027:"}, 3, 1, []string{"-disable-all", "-enable=TESTO027"}},
