@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.11.1
+
+### Changed
+
+- **Breaking change in the CLI and golangci-lint plugin.** Replace
+  `//testolint:ignore-next-line TESTO027 reason` with `//testolint:skip TESTO027`.
+  Move explanations above the directive. The old syntax now fails analysis.
+  Use `//testolint:skip` to suppress all testolint reports on the next physical
+  line, or supply one ID to suppress only that rule.
+- Updated suppression examples and removed testolint release numbers from
+  the README and reference documentation.
+
 ## 0.11.0
 
 ### Changed

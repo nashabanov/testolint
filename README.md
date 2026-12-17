@@ -71,9 +71,7 @@ testolint -enable=TESTO025,TESTO026 -fix ./...
 
 See [configuration](docs/configuration.md) for CLI and YAML settings.
 
-<a id="migrating-to-090"></a>
-For upgrades, see [migration to 0.9.0](docs/configuration.md#migrating-to-090)
-and the [changelog](CHANGELOG.md).
+See the [changelog](CHANGELOG.md) for upgrade notes.
 
 ## Rules
 
@@ -110,15 +108,17 @@ helper transition. Imported bodies remain unavailable.
 
 ## Scope and limitations
 
-In 0.11.0, [TESTO027](docs/rules/TESTO027.md) is enabled by default and follows
+[TESTO027](docs/rules/TESTO027.md) is enabled by default and follows
 direct local helper chains, including nested functions. Reports point to Sleep.
 
 Static checks cover supported source patterns and do not prove race freedom.
-For intentional polling use [ignore-next-line](docs/configuration.md#local-suppression)
+Place [`//testolint:skip`](docs/configuration.md#local-suppression) on its own
+line to suppress all testolint reports on the next physical line. Add one rule
+ID to suppress only that rule. For intentional polling, place the directive
 directly above the Sleep call, including inside helpers.
 
 ```go
-//testolint:ignore-next-line TESTO027 bounded polling interval
+//testolint:skip TESTO027
 time.Sleep(interval)
 ```
 
@@ -127,7 +127,7 @@ individual rule boundaries and the [diagnostic contract](docs/contract.md).
 
 ### Verified compatibility
 
-Version 0.11.0 was checked locally with both the CLI and the golangci-lint plugin.
+Local checks covered the CLI and the golangci-lint plugin with these dependencies.
 
 | Go | Testo | Testo Allure | Custom golangci-lint |
 | --- | --- | --- | --- |

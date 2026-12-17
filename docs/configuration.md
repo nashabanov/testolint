@@ -1,6 +1,6 @@
 # Rule configuration
 
-Rule selection is available since 0.8.0 in both the CLI and the
+Rule selection is available in both the CLI and the
 [golangci-lint plugin](golangci-lint.md). See the [rule catalog](rules.md) for
 individual defaults.
 
@@ -64,40 +64,37 @@ exit codes and suppression.
 
 ## Local suppression
 
+Place a standalone comment immediately above the primary diagnostic in the
+same file. Both drivers accept exactly two forms.
+
 ```go
-//testolint:ignore-next-line TESTO027 bounded polling interval
+//testolint:skip
+time.Sleep(interval)
+
+//testolint:skip TESTO027
 time.Sleep(interval)
 ```
 
-Use a standalone line comment with the exact prefix, one registered
-case-sensitive ID and a nonempty reason. A disabled ID is valid. Both
-drivers validate directives before reports, except when selection is empty.
-Unknown IDs, lists, wildcard and malformed `//testolint:` directives produce
-a positioned analysis error. No file or block scopes or unused checks.
+The first form hides all testolint reports on the next physical line. The
+second hides only TESTO027 there. A blank line consumes the directive.
+For a helper, use the [primary report location](contract.md), which may
+be the call site or an operation inside the helper.
 
-Only the physical line immediately below in the same file matches. A blank
-line consumes the directive. Place it above the primary diagnostic, even
-when a helper contains the effect. See the [report contract](contract.md).
+Use one registered, case-sensitive ID or omit it. Disabled IDs are valid.
+Lists, wildcards, trailing reasons and other `//testolint:` directives cause
+a positioned analysis error. Put explanations on a separate line above the
+directive. Both drivers validate directives when any rule is enabled.
+Unused directives are allowed. There is no file or block scope.
 
-## Migrating to 0.9.0
+## Disabling TESTO027
 
-TESTO027 is now enabled by default following the maintainer's project audit.
-To keep the previous selection, use `-disable=TESTO027` in the CLI, or:
+To disable the sleep check, use `-disable=TESTO027` in the CLI or the following
+settings under `linters.settings.custom.testolint` in the plugin configuration.
 
 ```yaml
 settings:
   disable: [TESTO027]
 ```
-
-under `linters.settings.custom.testolint` in the plugin configuration. TESTO025
-and TESTO026 remain opt-in. Diagnostic messages now end with a rule-specific
-link: `TESTOxxx: message (https://github.com/nashabanov/testolint/blob/main/docs/rules/TESTOxxx.md)`.
-Update exact-message snapshots; the ID prefix remains unchanged and `Category`
-remains the ID. The structured `URL` now points to the same rule page.
-TESTO027 skips malformed test names: TESTO007 owns those diagnostics, even when
-TESTO007 is disabled. Valid tests and lifecycle hooks remain checked for sleep.
-
-<a id="unreleased-header-configuration"></a>
 
 ## Header configuration
 

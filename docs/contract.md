@@ -9,15 +9,16 @@ IDs, not names or classes. Renaming or reclassifying a rule must be documented.
 can reject intentional code; `style` concerns optional formatting and test structure. Classification does not
 implicitly enable or disable a rule.
 
-In 0.9.0, TESTO001–TESTO024 and TESTO027 are enabled by default. TESTO025 and
-TESTO026 are disabled. New optional policies start disabled. See [rule configuration](configuration.md) 
-for selection semantics, validation and migration instructions.
+TESTO001–TESTO024 and TESTO027 are enabled by default. TESTO025, TESTO026
+and TESTO028–TESTO032 are opt-in. New optional policies start disabled.
+See [rule configuration](configuration.md) for selection and validation.
 
 A multi-ID checker executes once if any of its IDs is selected. Only selected
 IDs are reported. Disabling an owning rule does not transfer diagnostics to a
 related rule or remove semantic suppression of cascading errors. Only identical
 complete diagnostics are deduplicated, retaining the first occurrence. [Local suppression](configuration.md#local-suppression)
-filters completed reports by ID and physical file and line of Diagnostic.Pos.
+filters completed reports at the physical file and line of `Diagnostic.Pos`,
+optionally by ID.
 End positions, related information and //line remapping have no effect.
 Validation precedes reporting for nonempty selections. A syntax or registry
 error is an analysis error without a rule ID. Driver exit policies still apply.
@@ -59,6 +60,6 @@ the underlying driver behavior and should not be interpreted as normal text mode
 The plugin uses golangci-lint's exit policy (normally 1 for findings, configurable
 by that driver); it does not promise the standalone CLI's exit codes.
 
-In 0.10.0, TESTO028–031 are also disabled by default and offer no
+TESTO028–TESTO031 offer no
 automatic fixes. TESTO030 consumes the same operation classification as coverage
 checks without enabling their diagnostics.

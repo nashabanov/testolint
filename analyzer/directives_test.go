@@ -14,13 +14,16 @@ func TestDirectivePositions(t *testing.T) {
 		line    string
 		invalid bool
 	}{
-		{"//testolint:ignore-next-line TESTO027 polling", false},
-		{"//testolint:ignore-next-line TESTO027", true},
-		{"//testolint:ignore-next-line TESTO027,TESTO028 why", true},
-		{"//testolint:ignore-next-line TESTO027 TESTO028 why", true},
-		{"//testolint:ignore-next-line * why", true},
+		{"//testolint:skip", false},
+		{"//testolint:skip TESTO027", false},
+		{"//testolint:skip TESTO999", true},
+		{"//testolint:skip TESTO027 TESTO028", true},
+		{"//testolint:skip *", true},
+		{"var x int //testolint:skip", true},
+		{"//testolint:skip TESTO027 polling", true},
+		{"//testolint:skip TESTO027,TESTO028", true},
+		{"//testolint:ignore-next-line TESTO027 polling", true},
 		{"//testolint:ignore-file TESTO027 why", true},
-		{"var x int //testolint:ignore-next-line TESTO027 why", true},
 	} {
 		t.Run(tc.line, func(t *testing.T) {
 			source := []byte("package p\n//line generated.go:500\n" + tc.line + "\nvar y int\n//line generated.go:501\nvar z int\n")

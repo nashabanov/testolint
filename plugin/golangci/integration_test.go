@@ -459,7 +459,7 @@ linters:
 	if err := os.WriteFile(path, []byte(config), 0600); err != nil {
 		t.Fatal(err)
 	}
-	for _, target := range []string{"badid", "badreason"} {
+	for _, target := range []string{"badid", "legacy", "badskip"} {
 		cmd := exec.Command(binary, "run", "--config", path, "./testdata/"+target)
 		cmd.Dir = "testdata/integration"
 		out, err := cmd.CombinedOutput()

@@ -43,14 +43,27 @@ func (*Suite) TestNestedArgument(t T) {
 }
 
 func (*Suite) TestReportOnly(t T) {
-	//testolint:ignore-next-line TESTO031 assertion recorded elsewhere
+	//testolint:skip TESTO031
 	verify()
 	action() // want "TESTO029" "TESTO030"
 }
 func related() {
-	//testolint:ignore-next-line TESTO029 this is not the primary site
+	//testolint:skip TESTO029
 	action()
 }
 func (*Suite) TestRelated(t T) {
 	related() // want "TESTO029"
+}
+
+func (*Suite) TestSkipAll(t T) {
+	//testolint:skip
+	verify()
+	//testolint:skip
+	action()
+}
+func (*Suite) TestSkipOne(t T) {
+	//testolint:skip
+	verify()
+	//testolint:skip TESTO029
+	action() // want "TESTO030"
 }

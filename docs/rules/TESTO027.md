@@ -40,10 +40,20 @@ Malformed test names (such as `Testfoo`) are handled by TESTO007 and do not
 produce TESTO027, even when TESTO007 is disabled. Invalid test/hook signatures
 are also excluded from this check.
 
-Enabled by default since 0.9.0; disable with `-disable=TESTO027` or plugin
+Disable with `-disable=TESTO027` or plugin
 `settings: {disable: [TESTO027]}`. This is policy, not proof of a runtime failure.
 
 For [local suppression](../configuration.md#local-suppression), target
-the actual Sleep call, once for all callers.
+the actual Sleep call, once for all callers. This valid replacement for
+`pause` above keeps other rules active on the same line.
+
+```go
+func pause() {
+    //testolint:skip TESTO027
+    time.Sleep(time.Second)
+}
+```
+
+Use `//testolint:skip` without an ID to suppress all rules on that line.
 
 [Rule index](../rules.md) · [Configuration](../configuration.md) · [Shared scope](../analysis-scope.md)

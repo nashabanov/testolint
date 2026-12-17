@@ -12,7 +12,7 @@ import (
 type suppression struct {
 	file *token.File
 	line int
-	id   ruleID
+	id   ruleID // Empty matches every rule.
 }
 
 func directiveReporter(p *analysis.Pass) (func(analysis.Diagnostic), error) {
@@ -34,16 +34,19 @@ func directiveReporter(p *analysis.Pass) (func(analysis.Diagnostic), error) {
 					}
 				}
 				start := file.Offset(file.LineStart(pos.Line))
+				if pos.Offset > len(source) || len(bytes.TrimSpace(source[start:pos.Offset])) != 0 {
+					return nil, fmt.Errorf("%s: testolint directive must be on its own line", pos)
+				}
 				fields := strings.Fields(comment.Text)
-				if pos.Offset > len(source) || len(bytes.TrimSpace(source[start:pos.Offset])) != 0 || fields[0] != "//testolint:ignore-next-line" || len(fields) < 3 {
-					return nil, fmt.Errorf("%s: expected standalone //testolint:ignore-next-line ID reason", pos)
+				if fields[0] != "//testolint:skip" || len(fields) > 2 {
+					return nil, fmt.Errorf("%s: expected //testolint:skip [ID]", pos)
 				}
-				id := ruleID(fields[1])
-				if _, ok := registry[id]; !ok {
-					return nil, fmt.Errorf("%s: unknown testolint rule %q", pos, id)
-				}
-				if _, second := registry[ruleID(fields[2])]; second {
-					return nil, fmt.Errorf("%s: expected one rule ID and a reason", pos)
+				var id ruleID
+				if len(fields) == 2 {
+					id = ruleID(fields[1])
+					if _, ok := registry[id]; !ok {
+						return nil, fmt.Errorf("%s: unknown testolint rule %q", pos, id)
+					}
 				}
 				if ignored == nil {
 					ignored = map[suppression]bool{}
@@ -57,8 +60,12 @@ func directiveReporter(p *analysis.Pass) (func(analysis.Diagnostic), error) {
 	}
 	return func(d analysis.Diagnostic) {
 		file := p.Fset.File(d.Pos)
-		if file == nil || !ignored[suppression{file, file.PositionFor(d.Pos, false).Line, ruleID(d.Category)}] {
-			p.Report(d)
+		if file != nil {
+			line := file.PositionFor(d.Pos, false).Line
+			if ignored[suppression{file, line, ""}] || ignored[suppression{file, line, ruleID(d.Category)}] {
+				return
+			}
 		}
+		p.Report(d)
 	}, nil
 }

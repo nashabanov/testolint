@@ -17,6 +17,8 @@ func TestMalformedName(t *testing.T) { testo.RunSuite(t, &Suite{}) }
 
 func (Suite) TestPoll(t *testo.T) { poll() }
 func poll() {
-	//testolint:ignore-next-line TESTO027 intentional interval
+	//testolint:skip TESTO027
+	time.Sleep(0)
+	//testolint:skip
 	time.Sleep(0)
 }
