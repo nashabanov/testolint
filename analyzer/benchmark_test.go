@@ -222,3 +222,40 @@ func leaf(t T){a.Step(t,"act",func(t T){action()});a.Step(t,"assert",func(t T){v
 		}
 	}
 }
+
+// BenchmarkSharedAnalysis varies the number of suites sharing the same
+// helper while keeping the number of diagnostics constant.
+func BenchmarkSharedAnalysis(b *testing.B) {
+	fixture, err := os.ReadFile("testdata/src/shared_analysis/test.go")
+	if err != nil {
+		b.Fatal(err)
+	}
+	for _, size := range []int{2, 100} {
+		b.Run(fmt.Sprintf("suites=%d", size), func(b *testing.B) {
+			var src strings.Builder
+			src.Write(fixture)
+			for i := 2; i < size; i++ {
+				fmt.Fprintf(&src, `
+type Suite%d struct{ testo.Suite[T] }
+func (*Suite%d) TestCovered(t T) {
+	a.Step(t, "covered", func(t T) { shared(t) })
+}
+`, i, i)
+			}
+			pass := benchmarkPass(b, src.String())
+			a := sharedAnalyzer(b, pass.Pkg.Path())
+			pass.Analyzer = a
+			count := 0
+			pass.Report = func(analysis.Diagnostic) { count++ }
+			b.ReportAllocs()
+			for b.Loop() {
+				if _, err := a.Run(pass); err != nil {
+					b.Fatal(err)
+				}
+			}
+			if count != 5*b.N {
+				b.Fatalf("got %d diagnostics, want %d", count, 5*b.N)
+			}
+		})
+	}
+}

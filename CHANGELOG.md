@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.11.2 (Unreleased)
+
+### Changed
+
+- Added a regression fixture for TESTO027 and TESTO029–032 that checks
+  diagnostic order and related locations when suites share a helper.
+
+### Performance
+
+- Added a benchmark for combined Sleep, Fatal and Allure analysis across
+  2 and 100 suites sharing a helper.
+
 ## 0.11.1
 
 ### Changed

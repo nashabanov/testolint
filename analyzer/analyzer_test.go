@@ -12,6 +12,7 @@ import (
 
 func TestAnalyzer(t *testing.T) {
 	tests := []string{
+		"shared_analysis",
 		"fatal_async",
 		"operation_ignore", "operation_patterns",
 		"header_no_hook",
@@ -58,6 +59,9 @@ func TestAnalyzer(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt, func(t *testing.T) {
 			analyzer := Analyzer
+			if tt == "shared_analysis" {
+				analyzer = sharedAnalyzer(t, tt)
+			}
 			if tt == "fatal_async" {
 				analyzer, _ = New(Config{DisableAll: true, Enable: []string{"TESTO032"}})
 			}
@@ -296,12 +300,14 @@ func TestAnalyzer(t *testing.T) {
 				}
 				analyzer = &wrapped
 			}
-			analysistest.Run(
-				t,
-				analysistest.TestData(),
-				analyzer,
-				tt,
-			)
+			results := analysistest.Run(t, analysistest.TestData(), analyzer, tt)
+			if tt == "shared_analysis" && !t.Failed() {
+				if len(results) != 1 {
+					t.Fatalf("got %d results, want 1", len(results))
+				}
+				action := results[0].Action
+				checkSharedDiagnostics(t, action.Package.Fset, action.Diagnostics)
+			}
 		})
 	}
 }
