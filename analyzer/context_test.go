@@ -48,11 +48,10 @@ func TestAnalysisDependencies(t *testing.T) {
 					{"combined", []string{"TESTO027", "TESTO029", "TESTO030", "TESTO031", "TESTO032"}, shared},
 					{"withRuns", []string{"TESTO012", "TESTO027", "TESTO029", "TESTO032"}, buildCounts{1, 1, 1, 1}},
 				} {
-					selected, err := resolveConfig(Config{DisableAll: true, Enable: tc.ids})
+					rules, err := resolveConfig(Config{DisableAll: true, Enable: tc.ids})
 					if err != nil {
 						return nil, err
 					}
-					rules := selectedRules(selected)
 					for i := range 2 {
 						got, err := countBuilds(&pass, rules)
 						if err != nil {

@@ -13,6 +13,8 @@ import (
 	"github.com/nashabanov/testolint/internal/calls"
 	"github.com/nashabanov/testolint/internal/discovery"
 	"github.com/nashabanov/testolint/internal/execution"
+	"github.com/nashabanov/testolint/internal/registry"
+	"github.com/nashabanov/testolint/internal/rules"
 )
 
 // BenchmarkAnalyzer measures the complete default analyzer on preloaded packages.
@@ -130,14 +132,15 @@ func BenchmarkPipelineSelections(b *testing.B) {
 		{"Style", Config{DisableAll: true, Enable: []string{"TESTO025", "TESTO026"}}},
 	} {
 		b.Run(tc.name, func(b *testing.B) {
-			selected, err := resolveConfig(tc.config)
+			selected, err := registry.Select(tc.config.DisableAll, tc.config.Enable, tc.config.Disable)
+			style := tc.config.Style.internal()
 			if err != nil {
 				b.Fatal(err)
 			}
 			b.ReportAllocs()
 			b.ResetTimer()
 			for i := 0; i < b.N; i++ {
-				if _, err := runSelected(pass, selected); err != nil {
+				if _, err := execution.Run(pass, rules.Build(selected, style)); err != nil {
 					b.Fatal(err)
 				}
 			}

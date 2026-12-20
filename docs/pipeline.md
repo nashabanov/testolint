@@ -1,49 +1,47 @@
 # Analyzer pipeline
 
-Rule selection happens once per analyzer invocation. A registration executes once
-when any of its IDs is selected; the reporter filters individual IDs. An empty
-selection returns before suite discovery or call collection.
+The public `analyzer` package validates configuration and flags.
+`internal/registry` resolves enabled IDs. `internal/rules/register.go` schedules
+each checker once when any of its IDs is enabled. An empty selection skips
+directive validation and analysis.
 
-Nonempty selections validate standalone directives before discovery. After
-deduplication, only reports with a matching primary physical line and ID
-are suppressed. Unknown targets never erase confirmed effects.
+For a nonempty selection, `internal/reporting` validates all standalone skip
+directives before discovery. It filters disabled IDs, applies directives by
+primary physical line and ID, then removes exact duplicates. Different ranges,
+related locations and suggested fixes remain distinct. Rules decide when a
+prior error makes another check meaningless.
+
+## Execution order
+
+`internal/execution` creates one context per package analysis. Every rule
+group uses that context. A second run gets a fresh context and reporter.
+
+1. For each discovered suite, run suite checks, parallel checks, then
+   `AfterParallel`. Parallel checks share one lifecycle model per suite.
+   TESTO020 runs last in this group to preserve diagnostic order.
+2. Run checks follow the order of discovered calls.
+3. Package checks run in registration order.
+
+## Shared inputs
+
+The context builds each input at most once, on first use.
+
+| Input | When it is needed |
+| --- | --- |
+| `Suites()` | Suite and parallel checks, Sleep and Fatal, or linking discovered runs |
+| `Runs()` | Run checks. Discovery uses call facts and links exact local suite types when it finds a run. |
+| `CallFacts()` | Run and package checks, plus Allure operation analysis for matching suites |
+| `LocalCalls()` | Sleep, Fatal and the Allure operation walker |
 
 TESTO027 visits lexical bodies once per available depth budget. TESTO032
-tracks direct argument and receiver bindings per call, evaluates go inputs
-in the caller and resets async state at supported literal runner callbacks.
-TESTO027, TESTO032 and the Allure operation walker use the same resolver
-and call path logic. Each builds its own index of local declarations for
-the current analysis pass.
+tracks direct argument and receiver bindings per call, evaluates goroutine
+inputs in the caller and resets asynchronous state at supported literal
+runner callbacks. These checks and the Allure walker share the same index of
+local declarations. Each retains its own traversal state and helper semantics.
 
-Execution order is stable:
-
-1. For each discovered suite: suite checks, parallel checks, then `afterParallel`.
-2. Run checks, in discovered call order.
-3. Package checks, in registration order.
-
-`afterParallel` preserves the historical reporting position of TESTO020. It does
-not consume diagnostics or mutable results of parallel checks. This is an output
-ordering constraint, not a semantic dependency.
-
-Suite checks consume the discovered suite model. Parallel checks share one
-parallel model per suite, built only when that group is selected. Run checks
-consume call facts and resolved run calls, linked to local suite models. Package
-checks consume call facts and can reuse the same discovered suites. TESTO027
-checks suite bodies and then callbacks in its original package-stage position;
-it does not rediscover suites.
-
-Call facts are collected only if run or package checks are selected. Run discovery
-is performed only for run checks. Suite discovery remains shared and unconditional
-for nonempty selections: package checks can need suites even without suite checks.
-No dependency graph or per-ID prerequisite metadata is required.
-
-Checkers own semantic suppression (for example, avoiding cascades after invalid
-signatures). Selection filters emitted IDs, independently of checker execution.
-The invocation-wide reporter deduplicates diagnostics across groups and repeated
-promoted methods. Refactoring execution must preserve full diagnostic fields,
-including category, URL, positions, related information and suggested fixes, as
-well as emission order. `run_pipeline`, configuration tests, diagnostic tests,
-style tests and `no_sleep` cover these contracts.
+The `run_pipeline`, `reporting`, `run_links` and `shared_analysis` fixtures check
+these boundaries. `TestAnalysisDependencies` counts input builds across rule
+selections and repeated runs.
 
 ## Measuring prerequisites
 
@@ -71,7 +69,7 @@ This compares registry defaults with TESTO029–031 enabled, using the same help
 from 1, 10 and 100 tests, plus a three-helper chain and a cycle.
 Exact operation symbols use a map lookup. Only wildcard patterns require a scan.
 Loading and type checking are excluded. Structure checks share one lazy walker across Allure suites in an analyzer
-invocation. The walker collects call facts and local declarations once, then
+invocation. The walker gets call facts and local declarations from the context and
 caches context-independent helper operations and phase events. Each use rebases
 the callsite and outer coverage without mutating the cached summary.
 Shallow summaries retain uncovered local call edges. TESTO029/031

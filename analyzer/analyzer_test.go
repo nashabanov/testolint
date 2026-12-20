@@ -14,6 +14,7 @@ import (
 	"github.com/nashabanov/testolint/internal/model"
 	"github.com/nashabanov/testolint/internal/registry"
 	"github.com/nashabanov/testolint/internal/reporting"
+	"github.com/nashabanov/testolint/internal/rules"
 )
 
 func TestAnalyzer(t *testing.T) {
@@ -72,10 +73,10 @@ func TestAnalyzer(t *testing.T) {
 					Name: "reportingtest",
 					Doc:  "check filtering and deduplication in the rule pipeline",
 					Run: func(p *analysis.Pass) (any, error) {
-						rules := selectedRules(registry.Selection{"TESTO019": true})
+						checks := rules.Build(registry.Selection{"TESTO019": true}, StyleConfig{}.internal())
 						// Run the multi-ID checker twice to exercise the shared reporter.
-						rules.Packages = append(rules.Packages, rules.Packages...)
-						return execution.Run(p, rules)
+						checks.Packages = append(checks.Packages, checks.Packages...)
+						return execution.Run(p, checks)
 					},
 				}
 			}
@@ -229,7 +230,7 @@ func TestAnalyzer(t *testing.T) {
 						for id := range registry.All() {
 							selected[id] = true
 						}
-						all := selectedRules(selected)
+						all := rules.Build(selected, StyleConfig{}.internal())
 						suiteChecks := append([]execution.SuiteCheck{execution.SuiteRule(reportBeforeParallel)}, all.Suites...)
 						afterParallelChecks := append(all.AfterParallel, reportAfterParallel)
 						// Register package and parallel checks twice to exercise the

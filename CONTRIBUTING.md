@@ -14,6 +14,12 @@ go build -o bin/testolint ./cmd/testolint
 
 ## Rule and discovery changes
 
+Implement checks in the relevant family under `internal/rules/`. Declare the
+ID and defaults in `internal/registry/metadata.go`, then register the checker
+in `internal/rules/register.go`. Use the supplied `execution.Context` for suite
+models, runs, call facts and local function bodies. Keep traversal state local
+to the checker.
+
 1. Add an end-to-end fixture in `analyzer/testdata/src/`, with `// want "TESTOxxx..."`
    diagnostics and a valid example without a diagnostic. Register new fixture
    packages in `analyzer/analyzer_test.go`.

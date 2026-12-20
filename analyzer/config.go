@@ -8,6 +8,7 @@ import (
 
 	"github.com/nashabanov/testolint/internal/execution"
 	"github.com/nashabanov/testolint/internal/registry"
+	"github.com/nashabanov/testolint/internal/rules"
 )
 
 // Config selects diagnostics independently of checker execution. The zero value
@@ -45,44 +46,21 @@ func New(config Config) (*analysis.Analyzer, error) {
 	a.Flags.Var(&selectionFlag{config: &config, enable: true}, "enable", "enable comma-separated rule IDs (for example TESTO006,TESTO019)")
 	a.Flags.Var(&selectionFlag{config: &config}, "disable", "disable comma-separated rule IDs (must not overlap -enable)")
 	a.Run = func(p *analysis.Pass) (any, error) {
-		selected, err := resolveConfig(config)
-		if err != nil {
-			return nil, err
-		}
-		return runSelectedWithStyle(p, selected, config.Style)
+		return runConfig(p, config)
 	}
 	return a, nil
 }
 
-func resolveConfig(config Config) (registry.Selection, error) {
-	if err := config.Style.Header.validate(); err != nil {
-		return nil, err
+func resolveConfig(config Config) (execution.RuleSet, error) {
+	style := config.Style.internal()
+	if err := style.Validate(); err != nil {
+		return execution.RuleSet{}, err
 	}
-	seen := map[Symbol]bool{}
-	for _, symbols := range [][]Symbol{config.Style.Actions, config.Style.Assertions, config.Style.Ignore} {
-		for _, symbol := range symbols {
-			if err := symbol.validate(); err != nil {
-				return nil, err
-			}
-			if seen[symbol] {
-				return nil, fmt.Errorf("testolint: duplicate or conflicting operation: %+v", symbol)
-			}
-			seen[symbol] = true
-		}
+	selected, err := registry.Select(config.DisableAll, config.Enable, config.Disable)
+	if err != nil {
+		return execution.RuleSet{}, err
 	}
-	groups := [][]Symbol{config.Style.Actions, config.Style.Assertions, config.Style.Ignore}
-	for i, left := range groups {
-		for j := i + 1; j < len(groups); j++ {
-			for _, a := range left {
-				for _, b := range groups[j] {
-					if a.specificity() == b.specificity() && symbolsOverlap(a, b) {
-						return nil, fmt.Errorf("testolint: conflicting operation patterns: %+v and %+v", a, b)
-					}
-				}
-			}
-		}
-	}
-	return registry.Select(config.DisableAll, config.Enable, config.Disable)
+	return rules.Build(selected, style), nil
 }
 
 type selectionFlag struct {
@@ -124,16 +102,4 @@ func (f *selectionFlag) Set(value string) error {
 	*f.config = candidate
 	f.set = true
 	return nil
-}
-
-func runSelected(p *analysis.Pass, selected registry.Selection) (any, error) {
-	return runSelectedWithStyle(p, selected, StyleConfig{})
-}
-
-func runSelectedWithStyle(p *analysis.Pass, selected registry.Selection, style StyleConfig) (any, error) {
-	return execution.Run(p, selectedRulesWithStyle(selected, style))
-}
-
-func selectedRules(selected registry.Selection) execution.RuleSet {
-	return selectedRulesWithStyle(selected, StyleConfig{})
 }

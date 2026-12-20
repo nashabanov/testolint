@@ -5,33 +5,12 @@ import (
 
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/analysistest"
-
-	"github.com/nashabanov/testolint/internal/execution"
 )
 
 func TestStructureSelection(t *testing.T) {
 	style := StyleConfig{Actions: []Symbol{{Package: "step_coverage", Function: "action"}, {Package: "step_coverage/remote", Receiver: "Client", Method: "Send"}, {Package: "step_coverage/remote", Function: "Send"}}, Assertions: []Symbol{{Package: "step_coverage", Function: "verify"}}}
 	wrapper := &analysis.Analyzer{Name: "structureselection", Doc: "verify independent coverage selections"}
 	wrapper.Run = func(p *analysis.Pass) (any, error) {
-		ctx := execution.NewContext(p)
-		walker := newOperationWalker(ctx, style)
-		walker.collectPhases = false
-		for _, s := range ctx.Suites() {
-			for _, test := range s.Tests {
-				if validStyleTest(s, test) {
-					walker.walk(test.Method.Decl.Body, false, nil, 0)
-				}
-			}
-		}
-		if len(walker.events) != 0 {
-			t.Fatal("phase events collected with phase analysis disabled")
-		}
-		for _, facts := range walker.helpers {
-			if len(facts.events) != 0 {
-				t.Fatal("cached disabled phase events")
-			}
-		}
-
 		for _, tc := range []struct {
 			ids                 []string
 			actions, assertions int

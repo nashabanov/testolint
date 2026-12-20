@@ -135,12 +135,12 @@ func TestConfiguredInstances(t *testing.T) {
 }
 
 func TestDefaultRegistrySelection(t *testing.T) {
-	selected, err := resolveConfig(Config{})
+	defaults, err := resolveConfig(Config{})
 	if err != nil {
 		t.Fatal(err)
 	}
 	for id, meta := range registry.All() {
-		if selected[id] != meta.EnableByDefault {
+		if defaults.Selected[id] != meta.EnableByDefault {
 			t.Errorf("default mismatch for %s", id)
 		}
 	}
@@ -148,15 +148,14 @@ func TestDefaultRegistrySelection(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	rules := selectedRules(none)
-	if !rules.Empty() {
+	if !none.Empty() {
 		t.Fatal("disabled checks still scheduled")
 	}
 	both, err := resolveConfig(Config{DisableAll: true, Enable: []string{"TESTO018", "TESTO019", "TESTO021", "TESTO022"}})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := len(selectedRules(both).Packages); got != 2 {
+	if got := len(both.Packages); got != 2 {
 		t.Errorf("multi-ID checkers registered %d times, want 2", got)
 	}
 }

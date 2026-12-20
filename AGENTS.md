@@ -10,7 +10,8 @@ These instructions apply to the entire repository.
 - `internal/reporting/` — diagnostic formatting, filtering, directives and deduplication.
 - `internal/registry/` — rule IDs, metadata, selection and ID validation.
 - `internal/execution/` — lazy analysis context, rule groups, pipeline and parallel lifecycle model.
-- `analyzer/rule_*.go` and `analyzer/registry.go` — rules and their registration.
+- `internal/rules/` — rule families in subpackages and checker registration in `register.go`.
+- `analyzer/` — public Go API, configuration types and flags.
 - `analyzer/testdata/src/` — fixtures for end-to-end analyzer tests.
 - `analyzer/analyzer_test.go` — runs fixtures through `analysistest.Run`.
 - `cmd/testolint/` — CLI; `plugin/golangci/` — golangci-lint integration.

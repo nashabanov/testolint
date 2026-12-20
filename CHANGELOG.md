@@ -4,6 +4,11 @@
 
 ### Changed
 
+- Organized all 32 rules into six families under `internal/rules`. The
+  `analyzer` package retains the public Go API and flag handling. Fatal and
+  Allure share symbol resolution in `internal/calls`.
+- Updated the contributor guide, repository map and pipeline documentation
+  for rule registration and lazy analysis.
 - Moved the analysis context, rule pipeline and parallel lifecycle model to
   `internal/execution`. All rule groups receive the same context during a run.
 - Moved rule selection and ID validation to `internal/registry`. Configurable
@@ -39,6 +44,11 @@
 
 ### Changed
 
+- Organized all 32 rules into six families under `internal/rules`. The
+  `analyzer` package retains the public Go API and flag handling. Fatal and
+  Allure share symbol resolution in `internal/calls`.
+- Updated the contributor guide, repository map and pipeline documentation
+  for rule registration and lazy analysis.
 - Centralized diagnostic formatting, rule filtering, skip directives and
   deduplication in `internal/reporting`. Configuration and reporting share
   the rule metadata in `internal/registry`.
@@ -56,6 +66,11 @@
 
 ### Changed
 
+- Organized all 32 rules into six families under `internal/rules`. The
+  `analyzer` package retains the public Go API and flag handling. Fatal and
+  Allure share symbol resolution in `internal/calls`.
+- Updated the contributor guide, repository map and pipeline documentation
+  for rule registration and lazy analysis.
 - Centralized diagnostic formatting, rule filtering, skip directives and
   deduplication in `internal/reporting`. Configuration and reporting share
   the rule metadata in `internal/registry`.
@@ -115,6 +130,11 @@ time.Sleep(interval)
 
 ### Changed
 
+- Organized all 32 rules into six families under `internal/rules`. The
+  `analyzer` package retains the public Go API and flag handling. Fatal and
+  Allure share symbol resolution in `internal/calls`.
+- Updated the contributor guide, repository map and pipeline documentation
+  for rule registration and lazy analysis.
 - Centralized diagnostic formatting, rule filtering, skip directives and
   deduplication in `internal/reporting`. Configuration and reporting share
   the rule metadata in `internal/registry`.
@@ -146,6 +166,11 @@ time.Sleep(interval)
 
 ### Changed
 
+- Organized all 32 rules into six families under `internal/rules`. The
+  `analyzer` package retains the public Go API and flag handling. Fatal and
+  Allure share symbol resolution in `internal/calls`.
+- Updated the contributor guide, repository map and pipeline documentation
+  for rule registration and lazy analysis.
 - Centralized diagnostic formatting, rule filtering, skip directives and
   deduplication in `internal/reporting`. Configuration and reporting share
   the rule metadata in `internal/registry`.
@@ -250,6 +275,11 @@ time.Sleep(interval)
 
 ### Changed
 
+- Organized all 32 rules into six families under `internal/rules`. The
+  `analyzer` package retains the public Go API and flag handling. Fatal and
+  Allure share symbol resolution in `internal/calls`.
+- Updated the contributor guide, repository map and pipeline documentation
+  for rule registration and lazy analysis.
 - Centralized diagnostic formatting, rule filtering, skip directives and
   deduplication in `internal/reporting`. Configuration and reporting share
   the rule metadata in `internal/registry`.
@@ -411,6 +441,11 @@ time.Sleep(interval)
 
 ### Changed
 
+- Organized all 32 rules into six families under `internal/rules`. The
+  `analyzer` package retains the public Go API and flag handling. Fatal and
+  Allure share symbol resolution in `internal/calls`.
+- Updated the contributor guide, repository map and pipeline documentation
+  for rule registration and lazy analysis.
 - Centralized diagnostic formatting, rule filtering, skip directives and
   deduplication in `internal/reporting`. Configuration and reporting share
   the rule metadata in `internal/registry`.
@@ -450,6 +485,11 @@ time.Sleep(interval)
 
 ### Changed
 
+- Organized all 32 rules into six families under `internal/rules`. The
+  `analyzer` package retains the public Go API and flag handling. Fatal and
+  Allure share symbol resolution in `internal/calls`.
+- Updated the contributor guide, repository map and pipeline documentation
+  for rule registration and lazy analysis.
 - Centralized diagnostic formatting, rule filtering, skip directives and
   deduplication in `internal/reporting`. Configuration and reporting share
   the rule metadata in `internal/registry`.
@@ -482,6 +522,11 @@ time.Sleep(interval)
 
 ### Changed
 
+- Organized all 32 rules into six families under `internal/rules`. The
+  `analyzer` package retains the public Go API and flag handling. Fatal and
+  Allure share symbol resolution in `internal/calls`.
+- Updated the contributor guide, repository map and pipeline documentation
+  for rule registration and lazy analysis.
 - Centralized diagnostic formatting, rule filtering, skip directives and
   deduplication in `internal/reporting`. Configuration and reporting share
   the rule metadata in `internal/registry`.

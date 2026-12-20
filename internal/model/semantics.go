@@ -7,6 +7,8 @@ import (
 	"unicode/utf8"
 )
 
+const AllureImportPath = "github.com/ozontech/testo-allure"
+
 const TestoImportPath = "github.com/ozontech/testo"
 
 func IsTestoSuiteType(t types.Type) bool {

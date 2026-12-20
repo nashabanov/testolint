@@ -1,6 +1,10 @@
 package analyzer
 
-import "golang.org/x/tools/go/analysis"
+import (
+	"golang.org/x/tools/go/analysis"
+
+	"github.com/nashabanov/testolint/internal/execution"
+)
 
 var Analyzer = &analysis.Analyzer{
 	Name: "testolint",
@@ -9,9 +13,13 @@ var Analyzer = &analysis.Analyzer{
 }
 
 func run(p *analysis.Pass) (any, error) {
-	selected, err := resolveConfig(Config{})
+	return runConfig(p, Config{})
+}
+
+func runConfig(p *analysis.Pass, config Config) (any, error) {
+	checks, err := resolveConfig(config)
 	if err != nil {
 		return nil, err
 	}
-	return runSelected(p, selected)
+	return execution.Run(p, checks)
 }
