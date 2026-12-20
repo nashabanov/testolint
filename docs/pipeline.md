@@ -45,6 +45,14 @@ selections and repeated runs.
 
 ## Measuring prerequisites
 
+`BenchmarkSharedAnalysis` enables TESTO027 and TESTO029–032 on 2 or 100
+suites sharing a helper. Both inputs must emit exactly five diagnostics per
+iteration. Use `TestAnalysisDependencies` to verify how often inputs are built.
+
+```sh
+go test ./analyzer -run '^$' -bench '^BenchmarkSharedAnalysis$' -benchmem -benchtime=200ms -count=3
+```
+
 Run on preloaded packages (package loading and type checking are excluded):
 
 ```sh

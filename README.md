@@ -142,7 +142,8 @@ or dependency version. Other combinations are unverified.
 ## Development
 
 See [Contributing](CONTRIBUTING.md) for local builds, tests and benchmarks,
-and the [analyzer pipeline](docs/pipeline.md) for implementation details.
+the [architecture guide](docs/architecture.md) for package responsibilities,
+and the [analyzer pipeline](docs/pipeline.md) for execution order.
 
 ## License
 

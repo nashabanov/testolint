@@ -1,9 +1,12 @@
 # Changelog
 
-## 0.11.2 (Unreleased)
+## 0.11.2
 
 ### Changed
 
+- Added an architecture guide and a shared-analysis benchmark command.
+  The Testo compatibility instructions now copy the internal packages
+  needed to build the CLI and plugin.
 - Organized all 32 rules into six families under `internal/rules`. The
   `analyzer` package retains the public Go API and flag handling. Fatal and
   Allure share symbol resolution in `internal/calls`.

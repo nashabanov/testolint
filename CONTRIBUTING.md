@@ -1,6 +1,7 @@
 # Contributing
 
 See [AGENTS.md](AGENTS.md) for repository guidelines, review and release procedures.
+See [architecture](docs/architecture.md) for package responsibilities and shared data.
 The [analyzer pipeline](docs/pipeline.md) describes execution and diagnostic ownership.
 
 ## Build locally
@@ -118,7 +119,7 @@ for v in v1.8.0 v1.9.0; do
  (
  root="$base/$v"
  mkdir "$root"
- cp -R analyzer cmd plugin go.mod go.sum "$root/"
+ cp -R analyzer internal cmd plugin go.mod go.sum "$root/"
  cd "$root"
  export GOLANGCI_LINT_CACHE="$base/cache-$v"
  fixture=plugin/golangci/testdata/integration
