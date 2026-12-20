@@ -55,8 +55,9 @@ func visitRunnerBodies(p *analysis.Pass, facts *callFacts, visit bodyVisitor) {
 	}
 }
 
-func checkSleep(p *analysis.Pass, facts *callFacts, suites []*suite) {
-	bodies := indexLocalCalls(p)
+func checkSleep(ctx *analysisContext) {
+	p, facts := ctx.pass, ctx.facts()
+	bodies := ctx.localCalls()
 	// The lexical result is independent of argument values. Revisit only
 	// when a shorter path gives the body a larger remaining budget.
 	seen := map[*ast.BlockStmt]int{}
@@ -86,7 +87,7 @@ func checkSleep(p *analysis.Pass, facts *callFacts, suites []*suite) {
 		})
 	}
 	root := func(body *ast.BlockStmt, _ types.Object) { walk(body, nil) }
-	for _, s := range suites {
+	for _, s := range ctx.suites() {
 		visitSuiteBodies(s, root)
 	}
 	visitRunnerBodies(p, facts, root)

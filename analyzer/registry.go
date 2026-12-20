@@ -61,6 +61,7 @@ const ruleDocURL = "https://github.com/nashabanov/testolint/blob/main/docs/rules
 type ruleRegistration struct {
 	ids           []ruleID
 	suite         suiteRule
+	configured    func(StyleConfig, map[ruleID]bool) suiteFactory
 	parallel      parallelRule
 	afterParallel suiteRule
 	run           runRule
@@ -68,7 +69,7 @@ type ruleRegistration struct {
 }
 
 var registrations = []ruleRegistration{
-	{ids: []ruleID{"TESTO029", "TESTO030", "TESTO031"}, suite: checkStepCoverage},
+	{ids: []ruleID{"TESTO029", "TESTO030", "TESTO031"}, configured: stepCoverage},
 	{ids: []ruleID{"TESTO028"}, suite: checkRequiredHeader},
 	{ids: []ruleID{"TESTO001"}, suite: checkTestSignature},
 	{ids: []ruleID{"TESTO002"}, suite: checkHookSignature},

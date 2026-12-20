@@ -16,7 +16,7 @@ func TestRegistry(t *testing.T) {
 	checkers := make(map[uintptr]bool)
 	for _, registration := range registrations {
 		count := 0
-		for _, checker := range []any{registration.suite, registration.parallel, registration.afterParallel, registration.run, registration.packageCheck} {
+		for _, checker := range []any{registration.suite, registration.configured, registration.parallel, registration.afterParallel, registration.run, registration.packageCheck} {
 			value := reflect.ValueOf(checker)
 			if value.IsNil() {
 				continue

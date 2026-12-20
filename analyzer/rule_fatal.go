@@ -21,13 +21,14 @@ type execution struct {
 	path     callPath
 }
 
-func checkFatal(p *analysis.Pass, facts *callFacts, suites []*suite) {
-	w := fatalWalker{pass: p, facts: facts, bodies: indexLocalCalls(p), reported: map[*ast.GoStmt]bool{}}
+func checkFatal(ctx *analysisContext) {
+	p, facts := ctx.pass, ctx.facts()
+	w := fatalWalker{pass: p, facts: facts, bodies: ctx.localCalls(), reported: map[*ast.GoStmt]bool{}}
 	root := func(body *ast.BlockStmt, param types.Object) {
 		w.remaining = 4096
 		w.walk(body, execution{bindings: contextBindings{param: param}})
 	}
-	for _, s := range suites {
+	for _, s := range ctx.suites() {
 		visitSuiteBodies(s, root)
 	}
 	// Literal runner roots outside suite methods. Skip dormant nested closures.

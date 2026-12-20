@@ -71,17 +71,27 @@ type operationWalker struct {
 	helpers        map[*types.Func]helperFacts
 }
 
-func checkStepCoverage(p *analysis.Pass, s *suite) { checkStepCoverageWithConfig(p, s, StyleConfig{}) }
-
-func checkStepCoverageWithConfig(p *analysis.Pass, s *suite, config StyleConfig) {
-	if !allureContext(s.tType) {
-		return
+func stepCoverage(config StyleConfig, selected map[ruleID]bool) suiteFactory {
+	return func(ctx *analysisContext) suiteRule {
+		var walker *operationWalker
+		return func(_ *analysis.Pass, s *suite) {
+			if !allureContext(s.tType) {
+				return
+			}
+			if walker == nil {
+				walker = newOperationWalker(ctx, config)
+				walker.collectPhases = selected["TESTO030"]
+			}
+			walker.checkSuite(s, config)
+		}
 	}
-	newOperationWalker(p, config).checkSuite(s, config)
 }
 
-func newOperationWalker(p *analysis.Pass, config StyleConfig) *operationWalker {
-	w := &operationWalker{pass: p, collectPhases: true, facts: collectCallFacts(p), bodies: indexLocalCalls(p), kinds: builtinAssertions(), patterns: map[Symbol]ruleID{}, helpers: map[*types.Func]helperFacts{}}
+func newOperationWalker(ctx *analysisContext, config StyleConfig) *operationWalker {
+	w := &operationWalker{
+		pass: ctx.pass, collectPhases: true, facts: ctx.facts(), bodies: ctx.localCalls(),
+		kinds: builtinAssertions(), patterns: map[Symbol]ruleID{}, helpers: map[*types.Func]helperFacts{},
+	}
 	// Built-ins are exact. Keep only configured patterns on the scan path.
 	add := func(symbols []Symbol, id ruleID) {
 		for _, symbol := range symbols {

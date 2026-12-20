@@ -196,14 +196,19 @@ func TestAnalyzer(t *testing.T) {
 								p.Reportf(suite.typ.Obj().Pos(), "TESTO_RUN_PIPELINE: after parallel")
 							}
 						}
-						suiteChecks := append([]suiteRule{reportBeforeParallel}, suiteRules()...)
-						afterParallelChecks := append(afterParallelRules(), reportAfterParallel)
+						selected := make(map[ruleID]bool)
+						for id := range registry {
+							selected[id] = true
+						}
+						all := selectedRules(selected)
+						suiteChecks := append([]suiteCheck{suiteRule(reportBeforeParallel)}, all.suites...)
+						afterParallelChecks := append(all.afterParallel, reportAfterParallel)
 						// Register package and parallel checks twice to exercise the
 						// same global deduplication used by suite and run rules.
-						packageChecks := packageRules()
-						packageChecks = append(packageChecks, packageRules()...)
-						parallelChecks := parallelRules()
-						parallelChecks = append(parallelChecks, parallelRules()...)
+						packageChecks := all.packages
+						packageChecks = append(packageChecks, all.packages...)
+						parallelChecks := all.parallel
+						parallelChecks = append(parallelChecks, all.parallel...)
 						checks := ruleSet{
 							suites:        suiteChecks,
 							parallel:      parallelChecks,

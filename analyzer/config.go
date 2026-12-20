@@ -199,22 +199,12 @@ func selectedRulesWithStyle(selected map[ruleID]bool, style StyleConfig) ruleSet
 			switch registration.ids[0] {
 			case "TESTO025":
 				checker = func(p *analysis.Pass, s *suite) { checkStyleWithHeader(p, s, style.Header) }
-			case "TESTO029":
-				var walker *operationWalker
-				checker = func(p *analysis.Pass, s *suite) {
-					if !allureContext(s.tType) {
-						return
-					}
-					if walker == nil || walker.pass != p {
-						walker = newOperationWalker(p, style)
-						walker.collectPhases = selected["TESTO030"]
-					}
-					walker.checkSuite(s, style)
-				}
 			case "TESTO028":
 				checker = func(p *analysis.Pass, s *suite) { checkRequiredHeaderWithConfig(p, s, style.Header) }
 			}
 			rules.suites = append(rules.suites, checker)
+		} else if registration.configured != nil {
+			rules.suites = append(rules.suites, registration.configured(style, selected))
 		}
 		if registration.parallel != nil {
 			rules.parallel = append(rules.parallel, registration.parallel)

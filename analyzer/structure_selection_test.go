@@ -10,9 +10,10 @@ func TestStructureSelection(t *testing.T) {
 	style := StyleConfig{Actions: []Symbol{{Package: "step_coverage", Function: "action"}, {Package: "step_coverage/remote", Receiver: "Client", Method: "Send"}, {Package: "step_coverage/remote", Function: "Send"}}, Assertions: []Symbol{{Package: "step_coverage", Function: "verify"}}}
 	wrapper := &analysis.Analyzer{Name: "structureselection", Doc: "verify independent coverage selections"}
 	wrapper.Run = func(p *analysis.Pass) (any, error) {
-		walker := newOperationWalker(p, style)
+		ctx := newAnalysisContext(p, defaultBuilders())
+		walker := newOperationWalker(ctx, style)
 		walker.collectPhases = false
-		for _, s := range discoverSuites(p) {
+		for _, s := range ctx.suites() {
 			for _, test := range s.tests {
 				if validStyleTest(s, test) {
 					walker.walk(test.method.decl.Body, false, nil, 0)

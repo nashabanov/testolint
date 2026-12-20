@@ -9,7 +9,8 @@ import (
 
 // Execution checks are independent of suite discovery: standalone APIs also
 // appear in ordinary testing functions. Names alone never identify an API.
-func checkExecutionSafety(p *analysis.Pass, facts *callFacts, _ []*suite) {
+func checkExecutionSafety(ctx *analysisContext) {
+	p, facts := ctx.pass, ctx.facts()
 	if p.TypesInfo == nil {
 		return
 	}

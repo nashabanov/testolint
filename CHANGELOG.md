@@ -4,10 +4,17 @@
 
 ### Changed
 
+- Moved Allure walker creation into the rule family. Each analysis keeps
+  its own helper summaries and traversal state.
+
 - Added a regression fixture for TESTO027 and TESTO029–032 that checks
   diagnostic order and related locations when suites share a helper.
 
 ### Performance
+
+- Build suite and run models, call facts and the local function index on
+  demand, at most once per package analysis. Sleep, Fatal and Allure checks
+  now reuse the same call facts and function bodies.
 
 - Added a benchmark for combined Sleep, Fatal and Allure analysis across
   2 and 100 suites sharing a helper.
