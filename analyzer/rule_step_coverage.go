@@ -10,6 +10,7 @@ import (
 	"golang.org/x/tools/go/analysis"
 
 	"github.com/nashabanov/testolint/internal/calls"
+	"github.com/nashabanov/testolint/internal/execution"
 	"github.com/nashabanov/testolint/internal/model"
 	"github.com/nashabanov/testolint/internal/registry"
 	"github.com/nashabanov/testolint/internal/reporting"
@@ -76,10 +77,10 @@ type operationWalker struct {
 	helpers        map[*types.Func]helperFacts
 }
 
-func stepCoverage(config StyleConfig, selected map[registry.ID]bool) suiteFactory {
-	return func(ctx *analysisContext) suiteRule {
+func stepCoverage(config StyleConfig, selected registry.Selection) execution.SuiteCheck {
+	return execution.SuiteFactory(func() execution.SuiteRule {
 		var walker *operationWalker
-		return func(_ *analysis.Pass, s *model.Suite) {
+		return func(ctx *execution.Context, s *model.Suite) {
 			if !allureContext(s.TType) {
 				return
 			}
@@ -89,12 +90,12 @@ func stepCoverage(config StyleConfig, selected map[registry.ID]bool) suiteFactor
 			}
 			walker.checkSuite(s, config)
 		}
-	}
+	})
 }
 
-func newOperationWalker(ctx *analysisContext, config StyleConfig) *operationWalker {
+func newOperationWalker(ctx *execution.Context, config StyleConfig) *operationWalker {
 	w := &operationWalker{
-		pass: ctx.pass, collectPhases: true, facts: ctx.facts(), bodies: ctx.localCalls(),
+		pass: ctx.Pass, collectPhases: true, facts: ctx.CallFacts(), bodies: ctx.LocalCalls(),
 		kinds: builtinAssertions(), patterns: map[Symbol]registry.ID{}, helpers: map[*types.Func]helperFacts{},
 	}
 	// Built-ins are exact. Keep only configured patterns on the scan path.

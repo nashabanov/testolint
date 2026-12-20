@@ -1,4 +1,4 @@
-package analyzer
+package execution
 
 import (
 	"go/ast"
@@ -162,8 +162,8 @@ func (b *parallelBodyParser) assignment(statement *ast.AssignStmt, inCleanup boo
 			return false
 		}
 		b.events = append(b.events, parallelEvent{
-			kind: parallelFieldWrite, pos: statement.Pos(), field: field,
-			storesContext: storesContext,
+			Kind: parallelFieldWrite, Pos: statement.Pos(), Field: field,
+			StoresContext: storesContext,
 		})
 		return true
 	}
@@ -197,7 +197,7 @@ func (b *parallelBodyParser) contextCall(call *ast.CallExpr, sel *ast.SelectorEx
 		if len(call.Args) != 0 {
 			return false
 		}
-		b.events = append(b.events, parallelEvent{kind: parallelCall, pos: call.Pos()})
+		b.events = append(b.events, parallelEvent{Kind: ParallelCall, Pos: call.Pos()})
 		return true
 	}
 	if len(call.Args) != 1 {
@@ -223,7 +223,7 @@ func (b *parallelBodyParser) cleanupResourceCall(call *ast.CallExpr, sel *ast.Se
 func (b *parallelBodyParser) expression(expr ast.Expr, inCleanup bool) bool {
 	if field := b.field(expr); field != nil {
 		b.events = append(b.events, parallelEvent{
-			kind: parallelFieldRead, pos: expr.Pos(), field: field, inCleanup: inCleanup,
+			Kind: parallelFieldRead, Pos: expr.Pos(), Field: field, InCleanup: inCleanup,
 		})
 		return true
 	}

@@ -6,13 +6,13 @@ import (
 	"go/types"
 	"strings"
 
-	"golang.org/x/tools/go/analysis"
-
+	"github.com/nashabanov/testolint/internal/execution"
 	"github.com/nashabanov/testolint/internal/model"
 	"github.com/nashabanov/testolint/internal/reporting"
 )
 
-func checkRecursiveSubSuite(p *analysis.Pass, call *model.Run) {
+func checkRecursiveSubSuite(ctx *execution.Context, call *model.Run) {
+	p := ctx.Pass
 	if call.Kind != model.RunSubSuite || call.SuiteType == nil || p.TypesInfo == nil || len(call.Call.Args) != 2 {
 		return
 	}

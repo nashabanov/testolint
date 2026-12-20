@@ -5,18 +5,18 @@ import (
 	"go/token"
 	"go/types"
 
-	"golang.org/x/tools/go/analysis"
-
 	"github.com/nashabanov/testolint/internal/calls"
+	"github.com/nashabanov/testolint/internal/execution"
 	"github.com/nashabanov/testolint/internal/model"
 	"github.com/nashabanov/testolint/internal/reporting"
 )
 
 // A fresh zero-initialized suite and default BeforeAll establish the field's
 // initial state without guessing about constructors or previous executions.
-func checkProviderBeforeEachDependency(p *analysis.Pass, call *model.Run) {
+func checkProviderBeforeEachDependency(ctx *execution.Context, call *model.Run) {
+	p := ctx.Pass
 	suite := call.Suite
-	if suite == nil || !model.StandardTestoT(suite.TType) || len(call.Call.Args) != 2 || len(suite.Cases) != 1 || !validParallelProviders(suite) {
+	if suite == nil || !model.StandardTestoT(suite.TType) || len(call.Call.Args) != 2 || len(suite.Cases) != 1 || !execution.ValidParallelProviders(suite) {
 		return
 	}
 	address, ok := ast.Unparen(call.SuiteExpr).(*ast.UnaryExpr)
@@ -56,7 +56,7 @@ func checkProviderBeforeEachDependency(p *analysis.Pass, call *model.Run) {
 	}
 	used := make(map[*model.Method]bool)
 	for _, test := range suite.Tests {
-		if !model.ValidParallelSignature(test.Func().Type().(*types.Signature), suite.TType, test.Func().Name()) || !validParallelParameters(suite, test) {
+		if !model.ValidParallelSignature(test.Func().Type().(*types.Signature), suite.TType, test.Func().Name()) || !execution.ValidParallelParameters(suite, test) {
 			return
 		}
 		for _, param := range test.Params {

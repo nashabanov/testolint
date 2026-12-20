@@ -6,6 +6,7 @@ import (
 	"go/types"
 
 	"github.com/nashabanov/testolint/internal/calls"
+	"github.com/nashabanov/testolint/internal/execution"
 	"github.com/nashabanov/testolint/internal/model"
 	"github.com/nashabanov/testolint/internal/reporting"
 )
@@ -15,8 +16,8 @@ const pluginImportPath = model.TestoImportPath + "/testoplugin"
 // Only inspect locally declared plugin methods reached by a concrete, valid
 // construction graph. Explicit method references may supply a genuine nil
 // interface, so they disable this inference for that method in this package.
-func checkPluginParentNil(ctx *analysisContext) {
-	p, facts := ctx.pass, ctx.facts()
+func checkPluginParentNil(ctx *execution.Context) {
+	p, facts := ctx.Pass, ctx.CallFacts()
 	methods := make(map[*types.Func]bool)
 	for _, call := range facts.Calls() {
 		root := constructionRoot(p.TypesInfo, facts, call)

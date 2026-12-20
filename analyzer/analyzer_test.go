@@ -10,6 +10,7 @@ import (
 	"golang.org/x/tools/go/analysis/analysistest"
 
 	"github.com/nashabanov/testolint/internal/discovery"
+	"github.com/nashabanov/testolint/internal/execution"
 	"github.com/nashabanov/testolint/internal/model"
 	"github.com/nashabanov/testolint/internal/registry"
 	"github.com/nashabanov/testolint/internal/reporting"
@@ -71,10 +72,10 @@ func TestAnalyzer(t *testing.T) {
 					Name: "reportingtest",
 					Doc:  "check filtering and deduplication in the rule pipeline",
 					Run: func(p *analysis.Pass) (any, error) {
-						rules := selectedRules(map[registry.ID]bool{"TESTO019": true})
+						rules := selectedRules(registry.Selection{"TESTO019": true})
 						// Run the multi-ID checker twice to exercise the shared reporter.
-						rules.packages = append(rules.packages, rules.packages...)
-						return runWithRules(p, rules)
+						rules.Packages = append(rules.Packages, rules.Packages...)
+						return execution.Run(p, rules)
 					},
 				}
 			}
@@ -176,8 +177,8 @@ func TestAnalyzer(t *testing.T) {
 					Name: "rundiscoverytest",
 					Doc:  "check discovered run models and ordinary diagnostics",
 					Run: func(p *analysis.Pass) (any, error) {
-						ctx := newAnalysisContext(p, defaultBuilders())
-						for _, call := range discovery.Runs(p, ctx.facts(), ctx.suites) {
+						ctx := execution.NewContext(p)
+						for _, call := range discovery.Runs(p, ctx.CallFacts(), ctx.Suites) {
 							if call.SuiteType == nil || call.SuiteExpr != call.Call.Args[1] {
 								t.Fatal("incomplete run model")
 							}
@@ -204,45 +205,45 @@ func TestAnalyzer(t *testing.T) {
 					Name: "runpipelinetest",
 					Doc:  "check suite and run rules together",
 					Run: func(p *analysis.Pass) (any, error) {
-						reportRun := func(p *analysis.Pass, call *model.Run) {
-							p.Reportf(call.SuiteExpr.Pos(), "TESTO_RUN_PIPELINE: run")
+						reportRun := func(ctx *execution.Context, call *model.Run) {
+							ctx.Pass.Reportf(call.SuiteExpr.Pos(), "TESTO_RUN_PIPELINE: run")
 							// The same diagnostic is also emitted by a suite rule.
 							if named, ok := call.SuiteType.(*types.Named); ok && named.Obj().Name() == "Empty" {
-								reporting.Reportf(p, "TESTO011", named.Obj().Pos(), "suite %q contains no tests", "Empty")
+								reporting.Reportf(ctx.Pass, "TESTO011", named.Obj().Pos(), "suite %q contains no tests", "Empty")
 							}
 						}
-						reportOther := func(p *analysis.Pass, call *model.Run) {
-							p.Reportf(call.SuiteExpr.Pos(), "TESTO_RUN_PIPELINE: other")
+						reportOther := func(ctx *execution.Context, call *model.Run) {
+							ctx.Pass.Reportf(call.SuiteExpr.Pos(), "TESTO_RUN_PIPELINE: other")
 						}
-						reportBeforeParallel := func(p *analysis.Pass, suite *model.Suite) {
+						reportBeforeParallel := func(ctx *execution.Context, suite *model.Suite) {
 							if suite.Type.Obj().Name() == "Parallel" {
-								p.Reportf(suite.Type.Obj().Pos(), "TESTO_RUN_PIPELINE: before parallel")
+								ctx.Pass.Reportf(suite.Type.Obj().Pos(), "TESTO_RUN_PIPELINE: before parallel")
 							}
 						}
-						reportAfterParallel := func(p *analysis.Pass, suite *model.Suite) {
+						reportAfterParallel := func(ctx *execution.Context, suite *model.Suite) {
 							if suite.Type.Obj().Name() == "Parallel" {
-								p.Reportf(suite.Type.Obj().Pos(), "TESTO_RUN_PIPELINE: after parallel")
+								ctx.Pass.Reportf(suite.Type.Obj().Pos(), "TESTO_RUN_PIPELINE: after parallel")
 							}
 						}
-						selected := make(map[registry.ID]bool)
+						selected := make(registry.Selection)
 						for id := range registry.All() {
 							selected[id] = true
 						}
 						all := selectedRules(selected)
-						suiteChecks := append([]suiteCheck{suiteRule(reportBeforeParallel)}, all.suites...)
-						afterParallelChecks := append(all.afterParallel, reportAfterParallel)
+						suiteChecks := append([]execution.SuiteCheck{execution.SuiteRule(reportBeforeParallel)}, all.Suites...)
+						afterParallelChecks := append(all.AfterParallel, reportAfterParallel)
 						// Register package and parallel checks twice to exercise the
 						// same global deduplication used by suite and run rules.
-						packageChecks := all.packages
-						packageChecks = append(packageChecks, all.packages...)
-						parallelChecks := all.parallel
-						parallelChecks = append(parallelChecks, all.parallel...)
-						checks := ruleSet{
-							suites:        suiteChecks,
-							parallel:      parallelChecks,
-							afterParallel: afterParallelChecks,
-							runs:          []runRule{reportRun, reportRun, reportOther},
-							packages:      packageChecks,
+						packageChecks := all.Packages
+						packageChecks = append(packageChecks, all.Packages...)
+						parallelChecks := all.Parallel
+						parallelChecks = append(parallelChecks, all.Parallel...)
+						checks := execution.RuleSet{
+							Suites:        suiteChecks,
+							Parallel:      parallelChecks,
+							AfterParallel: afterParallelChecks,
+							Runs:          []execution.RunRule{reportRun, reportRun, reportOther},
+							Packages:      packageChecks,
 						}
 						var first []analysis.Diagnostic
 						// Repeat the pass to check deterministic order and that
@@ -251,7 +252,7 @@ func TestAnalyzer(t *testing.T) {
 							var diagnostics []analysis.Diagnostic
 							pass := *p
 							pass.Report = func(d analysis.Diagnostic) { diagnostics = append(diagnostics, d) }
-							if _, err := runWithRules(&pass, checks); err != nil {
+							if _, err := execution.Run(&pass, checks); err != nil {
 								return nil, err
 							}
 							if i == 0 {
@@ -289,21 +290,21 @@ func TestAnalyzer(t *testing.T) {
 							}
 						}
 						withoutParallel := checks
-						withoutParallel.parallel = nil
+						withoutParallel.Parallel = nil
 						for _, selected := range []struct {
 							name  string
-							rules ruleSet
+							rules execution.RuleSet
 							want  []analysis.Diagnostic
 						}{
-							{"packages only", ruleSet{packages: packageChecks}, wantPackages},
-							{"parallel only", ruleSet{parallel: parallelChecks}, wantParallel},
+							{"packages only", execution.RuleSet{Packages: packageChecks}, wantPackages},
+							{"parallel only", execution.RuleSet{Parallel: parallelChecks}, wantParallel},
 							{"without parallel", withoutParallel, wantWithoutParallel},
-							{"no rules", ruleSet{}, nil},
+							{"no rules", execution.RuleSet{}, nil},
 						} {
 							var diagnostics []analysis.Diagnostic
 							pass := *p
 							pass.Report = func(d analysis.Diagnostic) { diagnostics = append(diagnostics, d) }
-							if _, err := runWithRules(&pass, selected.rules); err != nil {
+							if _, err := execution.Run(&pass, selected.rules); err != nil {
 								return nil, err
 							}
 							if !reflect.DeepEqual(diagnostics, selected.want) {

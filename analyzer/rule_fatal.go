@@ -7,6 +7,7 @@ import (
 	"golang.org/x/tools/go/analysis"
 
 	"github.com/nashabanov/testolint/internal/calls"
+	"github.com/nashabanov/testolint/internal/execution"
 	"github.com/nashabanov/testolint/internal/model"
 	"github.com/nashabanov/testolint/internal/reporting"
 )
@@ -19,20 +20,20 @@ type fatalWalker struct {
 	remaining int
 }
 
-type execution struct {
+type fatalState struct {
 	bindings calls.Bindings
 	async    *ast.GoStmt
 	path     calls.Path
 }
 
-func checkFatal(ctx *analysisContext) {
-	p, facts := ctx.pass, ctx.facts()
-	w := fatalWalker{pass: p, facts: facts, bodies: ctx.localCalls(), reported: map[*ast.GoStmt]bool{}}
+func checkFatal(ctx *execution.Context) {
+	p, facts := ctx.Pass, ctx.CallFacts()
+	w := fatalWalker{pass: p, facts: facts, bodies: ctx.LocalCalls(), reported: map[*ast.GoStmt]bool{}}
 	root := func(body *ast.BlockStmt, param types.Object) {
 		w.remaining = 4096
-		w.walk(body, execution{bindings: calls.Bindings{param: param}})
+		w.walk(body, fatalState{bindings: calls.Bindings{param: param}})
 	}
-	for _, s := range ctx.suites() {
+	for _, s := range ctx.Suites() {
 		visitSuiteBodies(s, root)
 	}
 	// Literal runner roots outside suite methods. Skip dormant nested closures.
@@ -72,7 +73,7 @@ func runnerLiteral(s Symbol, args []ast.Expr) *ast.FuncLit {
 	return lit
 }
 
-func (w *fatalWalker) walk(node ast.Node, state execution) {
+func (w *fatalWalker) walk(node ast.Node, state fatalState) {
 	ast.Inspect(node, func(n ast.Node) bool {
 		switch n := n.(type) {
 		case *ast.FuncLit:
@@ -88,7 +89,7 @@ func (w *fatalWalker) walk(node ast.Node, state execution) {
 	})
 }
 
-func (w *fatalWalker) call(c *ast.CallExpr, state execution, spawn *ast.GoStmt) {
+func (w *fatalWalker) call(c *ast.CallExpr, state fatalState, spawn *ast.GoStmt) {
 	// Both the computed callee and arguments run before the new goroutine.
 	w.walk(c.Fun, state)
 	for _, arg := range c.Args {
@@ -114,7 +115,7 @@ func (w *fatalWalker) call(c *ast.CallExpr, state execution, spawn *ast.GoStmt) 
 		for obj, origin := range state.bindings {
 			bindings[obj] = origin
 		}
-		w.walk(callback.Body, execution{bindings: bindings, path: state.path})
+		w.walk(callback.Body, fatalState{bindings: bindings, path: state.path})
 		return
 	}
 	if symbol.Package == model.TestoImportPath && symbol.Receiver == "T" {

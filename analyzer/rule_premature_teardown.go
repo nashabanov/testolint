@@ -5,9 +5,8 @@ import (
 	"go/token"
 	"go/types"
 
-	"golang.org/x/tools/go/analysis"
-
 	"github.com/nashabanov/testolint/internal/calls"
+	"github.com/nashabanov/testolint/internal/execution"
 	"github.com/nashabanov/testolint/internal/model"
 	"github.com/nashabanov/testolint/internal/reporting"
 )
@@ -16,7 +15,8 @@ import (
 // os.File.Close makes subsequent Read, Write and Stat fail. A single regular
 // test, default surrounding hooks and complete tiny bodies establish identity
 // and ordering without assuming what arbitrary Close methods or helpers do.
-func checkPrematureTeardown(p *analysis.Pass, suite *model.Suite) {
+func checkPrematureTeardown(ctx *execution.Context, suite *model.Suite) {
+	p := ctx.Pass
 	if !model.StandardTestoT(suite.TType) || len(suite.Tests) != 1 || len(suite.Cases) != 0 {
 		return
 	}

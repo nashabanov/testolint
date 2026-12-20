@@ -6,7 +6,7 @@ import (
 
 	"golang.org/x/tools/go/analysis"
 
-	"github.com/nashabanov/testolint/internal/model"
+	"github.com/nashabanov/testolint/internal/execution"
 	"github.com/nashabanov/testolint/internal/registry"
 )
 
@@ -54,7 +54,7 @@ func New(config Config) (*analysis.Analyzer, error) {
 	return a, nil
 }
 
-func resolveConfig(config Config) (map[registry.ID]bool, error) {
+func resolveConfig(config Config) (registry.Selection, error) {
 	if err := config.Style.Header.validate(); err != nil {
 		return nil, err
 	}
@@ -82,49 +82,7 @@ func resolveConfig(config Config) (map[registry.ID]bool, error) {
 			}
 		}
 	}
-	enable, err := validateIDs("enable", config.Enable)
-	if err != nil {
-		return nil, err
-	}
-	disable, err := validateIDs("disable", config.Disable)
-	if err != nil {
-		return nil, err
-	}
-	// Walk the input list for stable error ordering rather than iterating a map.
-	for _, id := range config.Enable {
-		if disable[registry.ID(id)] {
-			return nil, fmt.Errorf("testolint: rule %s appears in both enable and disable; remove it from one list", id)
-		}
-	}
-	selected := make(map[registry.ID]bool, registry.Len())
-	for id, meta := range registry.All() {
-		selected[id] = !config.DisableAll && meta.EnableByDefault
-		if enable[id] {
-			selected[id] = true
-		}
-		if disable[id] {
-			selected[id] = false
-		}
-	}
-	return selected, nil
-}
-
-func validateIDs(setting string, ids []string) (map[registry.ID]bool, error) {
-	seen := make(map[registry.ID]bool, len(ids))
-	for _, value := range ids {
-		id := registry.ID(value)
-		if value == "" {
-			return nil, fmt.Errorf("testolint: empty rule ID in %s; use IDs such as TESTO006", setting)
-		}
-		if _, ok := registry.Lookup(id); !ok {
-			return nil, fmt.Errorf("testolint: unknown rule %q in %s; use a documented TESTO### ID", value, setting)
-		}
-		if seen[id] {
-			return nil, fmt.Errorf("testolint: duplicate rule %s in %s; list each ID once", id, setting)
-		}
-		seen[id] = true
-	}
-	return seen, nil
+	return registry.Select(config.DisableAll, config.Enable, config.Disable)
 }
 
 type selectionFlag struct {
@@ -168,52 +126,14 @@ func (f *selectionFlag) Set(value string) error {
 	return nil
 }
 
-func runSelected(p *analysis.Pass, selected map[registry.ID]bool) (any, error) {
+func runSelected(p *analysis.Pass, selected registry.Selection) (any, error) {
 	return runSelectedWithStyle(p, selected, StyleConfig{})
 }
 
-func runSelectedWithStyle(p *analysis.Pass, selected map[registry.ID]bool, style StyleConfig) (any, error) {
-	return runWithRules(p, selectedRulesWithStyle(selected, style))
+func runSelectedWithStyle(p *analysis.Pass, selected registry.Selection, style StyleConfig) (any, error) {
+	return execution.Run(p, selectedRulesWithStyle(selected, style))
 }
 
-func selectedRules(selected map[registry.ID]bool) ruleSet {
+func selectedRules(selected registry.Selection) execution.RuleSet {
 	return selectedRulesWithStyle(selected, StyleConfig{})
-}
-
-func selectedRulesWithStyle(selected map[registry.ID]bool, style StyleConfig) ruleSet {
-	rules := ruleSet{selected: selected}
-	for _, registration := range registrations {
-		enabled := false
-		for _, id := range registration.ids {
-			enabled = enabled || selected[id]
-		}
-		if !enabled {
-			continue
-		}
-		if registration.suite != nil {
-			checker := registration.suite
-			switch registration.ids[0] {
-			case "TESTO025":
-				checker = func(p *analysis.Pass, s *model.Suite) { checkStyleWithHeader(p, s, style.Header) }
-			case "TESTO028":
-				checker = func(p *analysis.Pass, s *model.Suite) { checkRequiredHeaderWithConfig(p, s, style.Header) }
-			}
-			rules.suites = append(rules.suites, checker)
-		} else if registration.configured != nil {
-			rules.suites = append(rules.suites, registration.configured(style, selected))
-		}
-		if registration.parallel != nil {
-			rules.parallel = append(rules.parallel, registration.parallel)
-		}
-		if registration.afterParallel != nil {
-			rules.afterParallel = append(rules.afterParallel, registration.afterParallel)
-		}
-		if registration.run != nil {
-			rules.runs = append(rules.runs, registration.run)
-		}
-		if registration.packageCheck != nil {
-			rules.packages = append(rules.packages, registration.packageCheck)
-		}
-	}
-	return rules
 }

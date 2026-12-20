@@ -3,13 +3,12 @@ package analyzer
 import (
 	"go/types"
 
-	"golang.org/x/tools/go/analysis"
-
+	"github.com/nashabanov/testolint/internal/execution"
 	"github.com/nashabanov/testolint/internal/model"
 	"github.com/nashabanov/testolint/internal/reporting"
 )
 
-func checkOrphanCasesProvider(p *analysis.Pass, suite *model.Suite) {
+func checkOrphanCasesProvider(ctx *execution.Context, suite *model.Suite) {
 	// A malformed test may hide provider references; avoid secondary orphan reports.
 	for _, test := range suite.Tests {
 		sig := test.Func().Type().(*types.Signature)
@@ -36,7 +35,7 @@ func checkOrphanCasesProvider(p *analysis.Pass, suite *model.Suite) {
 			continue
 		}
 
-		reporting.Reportf(p, "TESTO006", provider.Pos(suite),
+		reporting.Reportf(ctx.Pass, "TESTO006", provider.Pos(suite),
 			"Cases%s is not used by any test parameter",
 			name,
 		)

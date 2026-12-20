@@ -7,14 +7,15 @@ import (
 	"golang.org/x/tools/go/analysis"
 
 	"github.com/nashabanov/testolint/internal/calls"
+	"github.com/nashabanov/testolint/internal/execution"
 	"github.com/nashabanov/testolint/internal/model"
 	"github.com/nashabanov/testolint/internal/reporting"
 )
 
 // Execution checks are independent of suite discovery: standalone APIs also
 // appear in ordinary testing functions. Names alone never identify an API.
-func checkExecutionSafety(ctx *analysisContext) {
-	p, facts := ctx.pass, ctx.facts()
+func checkExecutionSafety(ctx *execution.Context) {
+	p, facts := ctx.Pass, ctx.CallFacts()
 	if p.TypesInfo == nil {
 		return
 	}

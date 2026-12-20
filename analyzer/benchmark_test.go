@@ -12,6 +12,7 @@ import (
 
 	"github.com/nashabanov/testolint/internal/calls"
 	"github.com/nashabanov/testolint/internal/discovery"
+	"github.com/nashabanov/testolint/internal/execution"
 )
 
 // BenchmarkAnalyzer measures the complete default analyzer on preloaded packages.
@@ -146,15 +147,15 @@ func BenchmarkPipelineSelections(b *testing.B) {
 
 func BenchmarkPipelinePrerequisites(b *testing.B) {
 	pass := benchmarkPass(b, benchmarkSource("Complex", 100))
-	ctx := newAnalysisContext(pass, defaultBuilders())
-	facts := ctx.facts()
+	ctx := execution.NewContext(pass)
+	facts := ctx.CallFacts()
 	for _, tc := range []struct {
 		name string
 		run  func()
 	}{
 		{"Suites", func() { discovery.Suites(pass) }},
 		{"Calls", func() { calls.Collect(pass) }},
-		{"Runs", func() { discovery.Runs(pass, facts, ctx.suites) }},
+		{"Runs", func() { discovery.Runs(pass, facts, ctx.Suites) }},
 	} {
 		b.Run(tc.name, func(b *testing.B) {
 			b.ReportAllocs()

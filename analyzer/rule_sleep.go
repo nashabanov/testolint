@@ -7,6 +7,7 @@ import (
 	"golang.org/x/tools/go/analysis"
 
 	"github.com/nashabanov/testolint/internal/calls"
+	"github.com/nashabanov/testolint/internal/execution"
 	"github.com/nashabanov/testolint/internal/model"
 	"github.com/nashabanov/testolint/internal/reporting"
 )
@@ -60,9 +61,9 @@ func visitRunnerBodies(p *analysis.Pass, facts *calls.Facts, visit bodyVisitor) 
 	}
 }
 
-func checkSleep(ctx *analysisContext) {
-	p, facts := ctx.pass, ctx.facts()
-	bodies := ctx.localCalls()
+func checkSleep(ctx *execution.Context) {
+	p, facts := ctx.Pass, ctx.CallFacts()
+	bodies := ctx.LocalCalls()
 	// The lexical result is independent of argument values. Revisit only
 	// when a shorter path gives the body a larger remaining budget.
 	seen := map[*ast.BlockStmt]int{}
@@ -92,7 +93,7 @@ func checkSleep(ctx *analysisContext) {
 		})
 	}
 	root := func(body *ast.BlockStmt, _ types.Object) { walk(body, nil) }
-	for _, s := range ctx.suites() {
+	for _, s := range ctx.Suites() {
 		visitSuiteBodies(s, root)
 	}
 	visitRunnerBodies(p, facts, root)

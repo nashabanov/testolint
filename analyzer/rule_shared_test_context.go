@@ -1,17 +1,16 @@
 package analyzer
 
 import (
-	"golang.org/x/tools/go/analysis"
-
+	"github.com/nashabanov/testolint/internal/execution"
 	"github.com/nashabanov/testolint/internal/reporting"
 )
 
-func checkSharedTestContext(p *analysis.Pass, model *parallelModel) {
-	for _, read := range model.sharedReads {
-		if read.storesContext {
-			reporting.Reportf(p, "TESTO016", read.event.pos,
+func checkSharedTestContext(ctx *execution.Context, model *execution.ParallelModel) {
+	for _, read := range model.SharedReads {
+		if read.StoresContext {
+			reporting.Reportf(ctx.Pass, "TESTO016", read.Event.Pos,
 				"shared field %q can refer to another test's context",
-				read.event.field.Name())
+				read.Event.Field.Name())
 		}
 	}
 }

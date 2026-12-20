@@ -9,6 +9,7 @@ import (
 	"golang.org/x/tools/go/analysis"
 
 	"github.com/nashabanov/testolint/internal/calls"
+	"github.com/nashabanov/testolint/internal/execution"
 	"github.com/nashabanov/testolint/internal/model"
 	"github.com/nashabanov/testolint/internal/registry"
 	"github.com/nashabanov/testolint/internal/reporting"
@@ -16,12 +17,13 @@ import (
 
 const allureImportPath = "github.com/ozontech/testo-allure"
 
-// Style checks only local, runnable test declarations. Imported bodies and
-// helper functions are deliberately outside their scope.
-func checkStyle(p *analysis.Pass, s *model.Suite) {
-	checkStyleWithHeader(p, s, HeaderConfig{})
+func styleSpacing(config StyleConfig, _ registry.Selection) execution.SuiteCheck {
+	return execution.SuiteRule(func(ctx *execution.Context, s *model.Suite) {
+		checkStyleWithHeader(ctx.Pass, s, config.Header)
+	})
 }
 
+// Check spacing in local, runnable test declarations only.
 func checkStyleWithHeader(p *analysis.Pass, s *model.Suite, headerConfig HeaderConfig) {
 	for _, test := range s.Tests {
 		decl := test.Method.Decl

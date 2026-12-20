@@ -4,6 +4,11 @@
 
 ### Changed
 
+- Moved the analysis context, rule pipeline and parallel lifecycle model to
+  `internal/execution`. All rule groups receive the same context during a run.
+- Moved rule selection and ID validation to `internal/registry`. Configurable
+  suite checks now use registered factories. Added tests for execution order,
+  per-run isolation and selection conflicts, and updated the repository map.
 - Centralized diagnostic formatting, rule filtering, skip directives and
   deduplication in `internal/reporting`. Configuration and reporting share
   the rule metadata in `internal/registry`.

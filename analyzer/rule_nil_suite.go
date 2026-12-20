@@ -4,13 +4,13 @@ import (
 	"go/ast"
 	"go/types"
 
-	"golang.org/x/tools/go/analysis"
-
+	"github.com/nashabanov/testolint/internal/execution"
 	"github.com/nashabanov/testolint/internal/model"
 	"github.com/nashabanov/testolint/internal/reporting"
 )
 
-func checkNilSuite(p *analysis.Pass, call *model.Run) {
+func checkNilSuite(ctx *execution.Context, call *model.Run) {
+	p := ctx.Pass
 	if p.TypesInfo == nil || call.SuiteType == nil {
 		return
 	}

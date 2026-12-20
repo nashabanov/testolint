@@ -18,7 +18,7 @@ type diagnosticKey struct {
 // Reporter belongs to a single package analysis. All rule groups share it.
 type Reporter struct {
 	fset     *token.FileSet
-	selected map[registry.ID]bool
+	selected registry.Selection
 	ignored  map[suppression]bool
 	seen     map[diagnosticKey][]analysis.Diagnostic
 	emit     func(analysis.Diagnostic)
@@ -26,7 +26,7 @@ type Reporter struct {
 
 // New validates all directives before any rule runs. A nil selection allows
 // every diagnostic, including custom diagnostics in standalone pipelines.
-func New(p *analysis.Pass, selected map[registry.ID]bool) (*Reporter, error) {
+func New(p *analysis.Pass, selected registry.Selection) (*Reporter, error) {
 	ignored, err := directives(p)
 	if err != nil {
 		return nil, err

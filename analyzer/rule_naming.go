@@ -1,13 +1,12 @@
 package analyzer
 
 import (
-	"golang.org/x/tools/go/analysis"
-
+	"github.com/nashabanov/testolint/internal/execution"
 	"github.com/nashabanov/testolint/internal/model"
 	"github.com/nashabanov/testolint/internal/reporting"
 )
 
-func checkMalformedTestName(p *analysis.Pass, suite *model.Suite) {
+func checkMalformedTestName(ctx *execution.Context, suite *model.Suite) {
 	for _, test := range suite.Tests {
 		name := test.Func().Name()
 
@@ -15,14 +14,14 @@ func checkMalformedTestName(p *analysis.Pass, suite *model.Suite) {
 			continue
 		}
 
-		reporting.Reportf(p, "TESTO007", test.Method.Pos(suite),
+		reporting.Reportf(ctx.Pass, "TESTO007", test.Method.Pos(suite),
 			"malformed test name %q: suffix must be empty or start with a non-lowercase rune",
 			name,
 		)
 	}
 }
 
-func checkMalformedCasesName(p *analysis.Pass, suite *model.Suite) {
+func checkMalformedCasesName(ctx *execution.Context, suite *model.Suite) {
 	for _, provider := range suite.Cases {
 		name := provider.Func.Name()
 
@@ -30,7 +29,7 @@ func checkMalformedCasesName(p *analysis.Pass, suite *model.Suite) {
 			continue
 		}
 
-		reporting.Reportf(p, "TESTO008", provider.Pos(suite),
+		reporting.Reportf(ctx.Pass, "TESTO008", provider.Pos(suite),
 			"malformed cases provider name %q: suffix must be empty or start with a non-lowercase rune",
 			name,
 		)

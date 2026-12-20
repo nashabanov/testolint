@@ -4,13 +4,12 @@ import (
 	"go/ast"
 	"go/types"
 
-	"golang.org/x/tools/go/analysis"
-
+	"github.com/nashabanov/testolint/internal/execution"
 	"github.com/nashabanov/testolint/internal/model"
 	"github.com/nashabanov/testolint/internal/reporting"
 )
 
-func checkCaseTypeMismatch(p *analysis.Pass, suite *model.Suite) {
+func checkCaseTypeMismatch(ctx *execution.Context, suite *model.Suite) {
 	for _, test := range suite.Tests {
 		if !test.ValidParams(suite) {
 			continue
@@ -34,7 +33,7 @@ func checkCaseTypeMismatch(p *analysis.Pass, suite *model.Suite) {
 				continue
 			}
 
-			reporting.Reportf(p, "TESTO004", provider.Pos(suite),
+			reporting.Reportf(ctx.Pass, "TESTO004", provider.Pos(suite),
 				"Cases%s provides %s, but parameter %q expects %s",
 				param.Name,
 				slice.Elem(),

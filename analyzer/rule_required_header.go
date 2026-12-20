@@ -8,7 +8,9 @@ import (
 	"golang.org/x/tools/go/analysis"
 
 	"github.com/nashabanov/testolint/internal/calls"
+	"github.com/nashabanov/testolint/internal/execution"
 	"github.com/nashabanov/testolint/internal/model"
+	"github.com/nashabanov/testolint/internal/registry"
 	"github.com/nashabanov/testolint/internal/reporting"
 )
 
@@ -32,8 +34,10 @@ func validStyleTest(s *model.Suite, test *model.Test) bool {
 		(sig.Params().Len() == 1 || model.IsStructType(sig.Params().At(1).Type()))
 }
 
-func checkRequiredHeader(p *analysis.Pass, s *model.Suite) {
-	checkRequiredHeaderWithConfig(p, s, HeaderConfig{})
+func requiredHeader(config StyleConfig, _ registry.Selection) execution.SuiteCheck {
+	return execution.SuiteRule(func(ctx *execution.Context, s *model.Suite) {
+		checkRequiredHeaderWithConfig(ctx.Pass, s, config.Header)
+	})
 }
 
 func checkRequiredHeaderWithConfig(p *analysis.Pass, s *model.Suite, config HeaderConfig) {

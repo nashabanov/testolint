@@ -1,19 +1,22 @@
 package analyzer
 
 import (
+	"testing"
+
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/analysistest"
-	"testing"
+
+	"github.com/nashabanov/testolint/internal/execution"
 )
 
 func TestStructureSelection(t *testing.T) {
 	style := StyleConfig{Actions: []Symbol{{Package: "step_coverage", Function: "action"}, {Package: "step_coverage/remote", Receiver: "Client", Method: "Send"}, {Package: "step_coverage/remote", Function: "Send"}}, Assertions: []Symbol{{Package: "step_coverage", Function: "verify"}}}
 	wrapper := &analysis.Analyzer{Name: "structureselection", Doc: "verify independent coverage selections"}
 	wrapper.Run = func(p *analysis.Pass) (any, error) {
-		ctx := newAnalysisContext(p, defaultBuilders())
+		ctx := execution.NewContext(p)
 		walker := newOperationWalker(ctx, style)
 		walker.collectPhases = false
-		for _, s := range ctx.suites() {
+		for _, s := range ctx.Suites() {
 			for _, test := range s.Tests {
 				if validStyleTest(s, test) {
 					walker.walk(test.Method.Decl.Body, false, nil, 0)

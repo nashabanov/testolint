@@ -1,4 +1,4 @@
-package analyzer
+package execution
 
 import (
 	"go/token"
@@ -15,15 +15,15 @@ type parallelEventKind uint8
 const (
 	parallelFieldRead parallelEventKind = iota
 	parallelFieldWrite
-	parallelCall
+	ParallelCall
 )
 
 type parallelEvent struct {
-	kind          parallelEventKind
-	pos           token.Pos
-	field         *types.Var
-	storesContext bool // Field write stores the method's T parameter.
-	inCleanup     bool // Field read occurs in a deferred Cleanup callback.
+	Kind          parallelEventKind
+	Pos           token.Pos
+	Field         *types.Var
+	StoresContext bool // Field write stores the method's T parameter.
+	InCleanup     bool // Field read occurs in a deferred Cleanup callback.
 	beforeEach    bool // Event belongs to BeforeEach, not the test or AfterEach.
 }
 
@@ -37,28 +37,28 @@ type parallelBody struct {
 // Each path combines BeforeEach, one test method and AfterEach on the same T.
 // Cleanup reads retain their deferred nature rather than implying inline use.
 type parallelPath struct {
-	events                      []parallelEvent
-	executions                  int // Capped at two; zero is unknown, noExecutions is proven empty.
+	Events                      []parallelEvent
+	Executions                  int // Capped at two; zero is unknown, noExecutions is proven empty.
 	parallel                    bool
 	understood                  bool // Complete lifecycle timeline, required for shared-field consumers.
 	beforeEach, test, afterEach parallelBody
 }
 
 // Shared by the four rules. Building this model never emits diagnostics.
-type parallelModel struct {
-	paths       []parallelPath
-	sharedReads []sharedFieldRead
+type ParallelModel struct {
+	Paths       []parallelPath
+	SharedReads []sharedFieldRead
 }
 
-func buildParallelModel(p *analysis.Pass, suite *model.Suite) *parallelModel {
-	if !model.StandardTestoT(suite.TType) || !validParallelProviders(suite) {
+func buildParallelModel(p *analysis.Pass, suite *model.Suite) *ParallelModel {
+	if !model.StandardTestoT(suite.TType) || !ValidParallelProviders(suite) {
 		return nil
 	}
 	hooks, ok := parseParallelHooks(p, suite)
 	if !ok {
 		return nil
 	}
-	result := &parallelModel{}
+	result := &ParallelModel{}
 	tests := append([]*model.Test(nil), suite.Tests...)
 	// Testo Collect appends regular methods first, then parameterized methods.
 	sort.SliceStable(tests, func(i, j int) bool {
@@ -73,15 +73,15 @@ func buildParallelModel(p *analysis.Pass, suite *model.Suite) *parallelModel {
 		sizes[provider] = constantProviderSize(p, provider)
 	}
 	for _, test := range tests {
-		if !model.ValidParallelSignature(test.Func().Type().(*types.Signature), suite.TType, test.Func().Name()) || !model.IsValidPrefixedName(test.Func().Name(), "Test") || !validParallelParameters(suite, test) {
+		if !model.ValidParallelSignature(test.Func().Type().(*types.Signature), suite.TType, test.Func().Name()) || !model.IsValidPrefixedName(test.Func().Name(), "Test") || !ValidParallelParameters(suite, test) {
 			return nil
 		}
 		body := parallelBodyFacts(p, suite, test.Method)
 		path := newParallelPath(hooks["BeforeEach"], body, hooks["AfterEach"])
-		path.executions = testExecutionCount(suite, test, sizes)
-		result.paths = append(result.paths, path)
+		path.Executions = testExecutionCount(suite, test, sizes)
+		result.Paths = append(result.Paths, path)
 	}
-	result.sharedReads = findSharedFieldReads(result.paths)
+	result.SharedReads = findSharedFieldReads(result.Paths)
 	return result
 }
 
@@ -112,12 +112,12 @@ func newParallelPath(before, test, after parallelBody) parallelPath {
 	}
 	for _, event := range before.events {
 		event.beforeEach = true
-		path.events = append(path.events, event)
+		path.Events = append(path.Events, event)
 	}
 	if test.understood {
-		path.events = append(path.events, test.events...)
+		path.Events = append(path.Events, test.events...)
 		if after.understood {
-			path.events = append(path.events, after.events...)
+			path.Events = append(path.Events, after.events...)
 		}
 	}
 	path.parallel = hasParallel(before.events) || (test.understood && hasParallel(test.events))
@@ -126,7 +126,7 @@ func newParallelPath(before, test, after parallelBody) parallelPath {
 
 func hasParallel(events []parallelEvent) bool {
 	for _, event := range events {
-		if event.kind == parallelCall {
+		if event.Kind == ParallelCall {
 			return true
 		}
 	}

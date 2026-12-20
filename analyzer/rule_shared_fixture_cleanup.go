@@ -1,19 +1,18 @@
 package analyzer
 
 import (
-	"golang.org/x/tools/go/analysis"
-
+	"github.com/nashabanov/testolint/internal/execution"
 	"github.com/nashabanov/testolint/internal/reporting"
 )
 
-func checkSharedFixtureCleanup(p *analysis.Pass, model *parallelModel) {
-	for _, read := range model.sharedReads {
+func checkSharedFixtureCleanup(ctx *execution.Context, model *execution.ParallelModel) {
+	for _, read := range model.SharedReads {
 		// Stored test contexts are reported by TESTO016, including in Cleanup.
-		if read.storesContext || !read.event.inCleanup {
+		if read.StoresContext || !read.Event.InCleanup {
 			continue
 		}
-		reporting.Reportf(p, "TESTO015", read.event.pos,
+		reporting.Reportf(ctx.Pass, "TESTO015", read.Event.Pos,
 			"Cleanup reads shared field %q after another execution can replace it; capture a local value",
-			read.event.field.Name())
+			read.Event.Field.Name())
 	}
 }

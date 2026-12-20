@@ -10,6 +10,7 @@ import (
 	"golang.org/x/tools/go/types/typeutil"
 
 	"github.com/nashabanov/testolint/internal/calls"
+	"github.com/nashabanov/testolint/internal/execution"
 	"github.com/nashabanov/testolint/internal/model"
 	"github.com/nashabanov/testolint/internal/reporting"
 )
@@ -17,8 +18,8 @@ import (
 // Construction starts at concrete contexts used by Testo, never at arbitrary
 // type declarations. Fill runs before setPlugins, so cycles suppress field
 // diagnostics for that root. All caches belong to this analyzer invocation.
-func checkConstruction(ctx *analysisContext) {
-	p, facts := ctx.pass, ctx.facts()
+func checkConstruction(ctx *execution.Context) {
+	p, facts := ctx.Pass, ctx.CallFacts()
 	var checked typeutil.Map
 	cycles := make(map[types.Type]bool)
 	cycleFields := make(map[token.Pos]bool)

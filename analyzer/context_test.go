@@ -8,6 +8,7 @@ import (
 
 	"github.com/nashabanov/testolint/internal/calls"
 	"github.com/nashabanov/testolint/internal/discovery"
+	"github.com/nashabanov/testolint/internal/execution"
 	"github.com/nashabanov/testolint/internal/model"
 )
 
@@ -53,7 +54,10 @@ func TestAnalysisDependencies(t *testing.T) {
 					}
 					rules := selectedRules(selected)
 					for i := range 2 {
-						got := countBuilds(&pass, rules)
+						got, err := countBuilds(&pass, rules)
+						if err != nil {
+							return nil, err
+						}
 						if got != tc.want {
 							t.Errorf("%s run %d: got %+v, want %+v", tc.name, i+1, got, tc.want)
 						}
@@ -66,17 +70,17 @@ func TestAnalysisDependencies(t *testing.T) {
 	}
 }
 
-func countBuilds(p *analysis.Pass, rules ruleSet) buildCounts {
+func countBuilds(p *analysis.Pass, rules execution.RuleSet) (buildCounts, error) {
 	var counts buildCounts
-	build := analysisBuilders{
-		suites:     func(p *analysis.Pass) []*model.Suite { counts.suites++; return discovery.Suites(p) },
-		facts:      func(p *analysis.Pass) *calls.Facts { counts.facts++; return calls.Collect(p) },
-		localCalls: func(p *analysis.Pass) calls.Local { counts.local++; return calls.IndexLocal(p) },
-		runs: func(p *analysis.Pass, facts *calls.Facts, suites func() []*model.Suite) []*model.Run {
+	build := execution.Builders{
+		Suites:     func(p *analysis.Pass) []*model.Suite { counts.suites++; return discovery.Suites(p) },
+		CallFacts:  func(p *analysis.Pass) *calls.Facts { counts.facts++; return calls.Collect(p) },
+		LocalCalls: func(p *analysis.Pass) calls.Local { counts.local++; return calls.IndexLocal(p) },
+		Runs: func(p *analysis.Pass, facts *calls.Facts, suites func() []*model.Suite) []*model.Run {
 			counts.runs++
 			return discovery.Runs(p, facts, suites)
 		},
 	}
-	executeRules(newAnalysisContext(p, build), rules)
-	return counts
+	_, err := build.Run(p, rules)
+	return counts, err
 }
