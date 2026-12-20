@@ -8,6 +8,7 @@ import (
 
 	"github.com/nashabanov/testolint/internal/calls"
 	"github.com/nashabanov/testolint/internal/model"
+	"github.com/nashabanov/testolint/internal/reporting"
 )
 
 // Execution checks are independent of suite discovery: standalone APIs also
@@ -49,7 +50,7 @@ func checkExecutionSafety(ctx *analysisContext) {
 			if index == 0 {
 				message = "Test callback is statically nil; executing the adapter invokes it; supply a non-nil function"
 			}
-			reportf(p, "TESTO019", arg.Pos(), "%s", message)
+			reporting.Reportf(p, "TESTO019", arg.Pos(), "%s", message)
 		}
 	}
 }
@@ -118,7 +119,7 @@ func checkRunInCleanup(p *analysis.Pass, facts *calls.Facts, call *ast.CallExpr)
 	// outside the supported straight-line prefix.
 	for _, preceding := range block.List {
 		if preceding == stmt {
-			reportf(p, "TESTO018", call.Pos(),
+			reporting.Reportf(p, "TESTO018", call.Pos(),
 				"testo.Run on this context during Cleanup panics; run subtests before cleanup")
 			return
 		}

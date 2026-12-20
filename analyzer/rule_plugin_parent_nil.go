@@ -7,6 +7,7 @@ import (
 
 	"github.com/nashabanov/testolint/internal/calls"
 	"github.com/nashabanov/testolint/internal/model"
+	"github.com/nashabanov/testolint/internal/reporting"
 )
 
 const pluginImportPath = model.TestoImportPath + "/testoplugin"
@@ -68,7 +69,7 @@ func checkPluginParentNil(ctx *analysisContext) {
 				}
 				if (calls.SameObject(p.TypesInfo, comparison.X, parent) && isNil(comparison.Y)) ||
 					(calls.SameObject(p.TypesInfo, comparison.Y, parent) && isNil(comparison.X)) {
-					reportf(p, "TESTO024", comparison.Pos(),
+					reporting.Reportf(p, "TESTO024", comparison.Pos(),
 						"Plugin parent interface cannot identify the root with nil; compare the asserted concrete pointer with nil")
 				}
 				return true

@@ -1,4 +1,4 @@
-package analyzer
+package reporting
 
 import (
 	"bytes"
@@ -7,15 +7,17 @@ import (
 	"strings"
 
 	"golang.org/x/tools/go/analysis"
+
+	"github.com/nashabanov/testolint/internal/registry"
 )
 
 type suppression struct {
 	file *token.File
 	line int
-	id   ruleID // Empty matches every rule.
+	id   registry.ID // Empty matches every rule.
 }
 
-func directiveReporter(p *analysis.Pass) (func(analysis.Diagnostic), error) {
+func directives(p *analysis.Pass) (map[suppression]bool, error) {
 	var ignored map[suppression]bool
 	for _, syntax := range p.Files {
 		var source []byte
@@ -41,10 +43,10 @@ func directiveReporter(p *analysis.Pass) (func(analysis.Diagnostic), error) {
 				if fields[0] != "//testolint:skip" || len(fields) > 2 {
 					return nil, fmt.Errorf("%s: expected //testolint:skip [ID]", pos)
 				}
-				var id ruleID
+				var id registry.ID
 				if len(fields) == 2 {
-					id = ruleID(fields[1])
-					if _, ok := registry[id]; !ok {
+					id = registry.ID(fields[1])
+					if _, ok := registry.Lookup(id); !ok {
 						return nil, fmt.Errorf("%s: unknown testolint rule %q", pos, id)
 					}
 				}
@@ -55,17 +57,5 @@ func directiveReporter(p *analysis.Pass) (func(analysis.Diagnostic), error) {
 			}
 		}
 	}
-	if len(ignored) == 0 {
-		return p.Report, nil
-	}
-	return func(d analysis.Diagnostic) {
-		file := p.Fset.File(d.Pos)
-		if file != nil {
-			line := file.PositionFor(d.Pos, false).Line
-			if ignored[suppression{file, line, ""}] || ignored[suppression{file, line, ruleID(d.Category)}] {
-				return
-			}
-		}
-		p.Report(d)
-	}, nil
+	return ignored, nil
 }

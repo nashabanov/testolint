@@ -9,6 +9,7 @@ import (
 
 	"github.com/nashabanov/testolint/internal/calls"
 	"github.com/nashabanov/testolint/internal/model"
+	"github.com/nashabanov/testolint/internal/reporting"
 )
 
 // checkPrematureTeardown deliberately starts with a concrete resource contract:
@@ -85,7 +86,7 @@ func checkPrematureTeardown(p *analysis.Pass, suite *model.Suite) {
 			return
 		}
 	}
-	reportf(p, "TESTO020", closeCall.Pos(),
+	reporting.Reportf(p, "TESTO020", closeCall.Pos(),
 		"AfterEach closes file %q before its parallel subtest uses it; close the file in Cleanup", field.Name())
 }
 

@@ -11,6 +11,7 @@ import (
 
 	"github.com/nashabanov/testolint/internal/calls"
 	"github.com/nashabanov/testolint/internal/model"
+	"github.com/nashabanov/testolint/internal/reporting"
 )
 
 // Construction starts at concrete contexts used by Testo, never at arbitrary
@@ -43,7 +44,7 @@ func checkConstruction(ctx *analysisContext) {
 				cycleFields[graph.field.Pos()] = true
 			}
 			if !duplicate {
-				reportf(p, "TESTO022", constructionPos(p, graph.field, call.Pos()),
+				reporting.Reportf(p, "TESTO022", constructionPos(p, graph.field, call.Pos()),
 					"recursive initialization through field %q: %s", graph.field.Name(), graph.path)
 			}
 			continue
@@ -178,7 +179,7 @@ func checkConstructionFields(p *analysis.Pass, t types.Type, fallback token.Pos,
 			continue
 		}
 		if _, ok := types.Unalias(field.Type()).Underlying().(*types.Pointer); !ok {
-			reportf(p, "TESTO021", constructionPos(p, field, fallback),
+			reporting.Reportf(p, "TESTO021", constructionPos(p, field, fallback),
 				"exported field %q must be a pointer for Testo initialization", field.Name())
 			continue
 		}

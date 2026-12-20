@@ -7,6 +7,7 @@ import (
 	"golang.org/x/tools/go/analysis"
 
 	"github.com/nashabanov/testolint/internal/model"
+	"github.com/nashabanov/testolint/internal/registry"
 )
 
 // Config selects diagnostics independently of checker execution. The zero value
@@ -53,7 +54,7 @@ func New(config Config) (*analysis.Analyzer, error) {
 	return a, nil
 }
 
-func resolveConfig(config Config) (map[ruleID]bool, error) {
+func resolveConfig(config Config) (map[registry.ID]bool, error) {
 	if err := config.Style.Header.validate(); err != nil {
 		return nil, err
 	}
@@ -91,12 +92,12 @@ func resolveConfig(config Config) (map[ruleID]bool, error) {
 	}
 	// Walk the input list for stable error ordering rather than iterating a map.
 	for _, id := range config.Enable {
-		if disable[ruleID(id)] {
+		if disable[registry.ID(id)] {
 			return nil, fmt.Errorf("testolint: rule %s appears in both enable and disable; remove it from one list", id)
 		}
 	}
-	selected := make(map[ruleID]bool, len(registry))
-	for id, meta := range registry {
+	selected := make(map[registry.ID]bool, registry.Len())
+	for id, meta := range registry.All() {
 		selected[id] = !config.DisableAll && meta.EnableByDefault
 		if enable[id] {
 			selected[id] = true
@@ -108,14 +109,14 @@ func resolveConfig(config Config) (map[ruleID]bool, error) {
 	return selected, nil
 }
 
-func validateIDs(setting string, ids []string) (map[ruleID]bool, error) {
-	seen := make(map[ruleID]bool, len(ids))
+func validateIDs(setting string, ids []string) (map[registry.ID]bool, error) {
+	seen := make(map[registry.ID]bool, len(ids))
 	for _, value := range ids {
-		id := ruleID(value)
+		id := registry.ID(value)
 		if value == "" {
 			return nil, fmt.Errorf("testolint: empty rule ID in %s; use IDs such as TESTO006", setting)
 		}
-		if _, ok := registry[id]; !ok {
+		if _, ok := registry.Lookup(id); !ok {
 			return nil, fmt.Errorf("testolint: unknown rule %q in %s; use a documented TESTO### ID", value, setting)
 		}
 		if seen[id] {
@@ -167,27 +168,20 @@ func (f *selectionFlag) Set(value string) error {
 	return nil
 }
 
-func runSelected(p *analysis.Pass, selected map[ruleID]bool) (any, error) {
+func runSelected(p *analysis.Pass, selected map[registry.ID]bool) (any, error) {
 	return runSelectedWithStyle(p, selected, StyleConfig{})
 }
 
-func runSelectedWithStyle(p *analysis.Pass, selected map[ruleID]bool, style StyleConfig) (any, error) {
-	pass := *p
-	pass.Report = func(d analysis.Diagnostic) {
-		if selected[ruleID(d.Category)] {
-			p.Report(d)
-		}
-	}
-	rules := selectedRulesWithStyle(selected, style)
-	return runWithRules(&pass, rules)
+func runSelectedWithStyle(p *analysis.Pass, selected map[registry.ID]bool, style StyleConfig) (any, error) {
+	return runWithRules(p, selectedRulesWithStyle(selected, style))
 }
 
-func selectedRules(selected map[ruleID]bool) ruleSet {
+func selectedRules(selected map[registry.ID]bool) ruleSet {
 	return selectedRulesWithStyle(selected, StyleConfig{})
 }
 
-func selectedRulesWithStyle(selected map[ruleID]bool, style StyleConfig) ruleSet {
-	var rules ruleSet
+func selectedRulesWithStyle(selected map[registry.ID]bool, style StyleConfig) ruleSet {
+	rules := ruleSet{selected: selected}
 	for _, registration := range registrations {
 		enabled := false
 		for _, id := range registration.ids {

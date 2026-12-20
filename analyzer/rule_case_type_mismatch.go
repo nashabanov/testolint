@@ -7,6 +7,7 @@ import (
 	"golang.org/x/tools/go/analysis"
 
 	"github.com/nashabanov/testolint/internal/model"
+	"github.com/nashabanov/testolint/internal/reporting"
 )
 
 func checkCaseTypeMismatch(p *analysis.Pass, suite *model.Suite) {
@@ -33,7 +34,7 @@ func checkCaseTypeMismatch(p *analysis.Pass, suite *model.Suite) {
 				continue
 			}
 
-			reportf(p, "TESTO004", provider.Pos(suite),
+			reporting.Reportf(p, "TESTO004", provider.Pos(suite),
 				"Cases%s provides %s, but parameter %q expects %s",
 				param.Name,
 				slice.Elem(),

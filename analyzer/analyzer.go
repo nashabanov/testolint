@@ -1,6 +1,10 @@
 package analyzer
 
-import "golang.org/x/tools/go/analysis"
+import (
+	"golang.org/x/tools/go/analysis"
+
+	"github.com/nashabanov/testolint/internal/reporting"
+)
 
 var Analyzer = &analysis.Analyzer{
 	Name: "testolint",
@@ -19,15 +23,15 @@ func run(p *analysis.Pass) (any, error) {
 // runWithRules shares call facts and diagnostic deduplication across all rule
 // groups. All state belongs to this invocation.
 func runWithRules(p *analysis.Pass, rules ruleSet) (any, error) {
-	if len(rules.suites)+len(rules.parallel)+len(rules.afterParallel)+len(rules.runs)+len(rules.packages) == 0 {
+	if rules.empty() {
 		return nil, nil
 	}
-	emit, err := directiveReporter(p)
+	reporter, err := reporting.New(p, rules.selected)
 	if err != nil {
 		return nil, err
 	}
 	pass := *p
-	pass.Report = deduplicatingReporter(emit)
+	pass.Report = reporter.Report
 	executeRules(newAnalysisContext(&pass, defaultBuilders()), rules)
 	return nil, nil
 }

@@ -6,6 +6,7 @@ import (
 	"golang.org/x/tools/go/analysis"
 
 	"github.com/nashabanov/testolint/internal/model"
+	"github.com/nashabanov/testolint/internal/reporting"
 )
 
 func checkUnexportedParamField(p *analysis.Pass, suite *model.Suite) {
@@ -22,7 +23,7 @@ func checkUnexportedParamField(p *analysis.Pass, suite *model.Suite) {
 			if !pos.IsValid() {
 				pos = test.Method.Pos(suite)
 			}
-			reportf(p, "TESTO009", pos,
+			reporting.Reportf(p, "TESTO009", pos,
 				"parameter field %q must be exported",
 				param.Name,
 			)

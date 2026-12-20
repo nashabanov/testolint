@@ -8,6 +8,8 @@ import (
 
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/analysistest"
+
+	"github.com/nashabanov/testolint/internal/registry"
 )
 
 func TestConfigValidation(t *testing.T) {
@@ -137,7 +139,7 @@ func TestDefaultRegistrySelection(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for id, meta := range registry {
+	for id, meta := range registry.All() {
 		if selected[id] != meta.EnableByDefault {
 			t.Errorf("default mismatch for %s", id)
 		}
@@ -147,7 +149,7 @@ func TestDefaultRegistrySelection(t *testing.T) {
 		t.Fatal(err)
 	}
 	rules := selectedRules(none)
-	if !reflect.DeepEqual(rules, ruleSet{}) {
+	if !rules.empty() {
 		t.Fatal("disabled checks still scheduled")
 	}
 	both, err := resolveConfig(Config{DisableAll: true, Enable: []string{"TESTO018", "TESTO019", "TESTO021", "TESTO022"}})

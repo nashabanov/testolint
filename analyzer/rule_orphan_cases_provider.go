@@ -6,6 +6,7 @@ import (
 	"golang.org/x/tools/go/analysis"
 
 	"github.com/nashabanov/testolint/internal/model"
+	"github.com/nashabanov/testolint/internal/reporting"
 )
 
 func checkOrphanCasesProvider(p *analysis.Pass, suite *model.Suite) {
@@ -35,7 +36,7 @@ func checkOrphanCasesProvider(p *analysis.Pass, suite *model.Suite) {
 			continue
 		}
 
-		reportf(p, "TESTO006", provider.Pos(suite),
+		reporting.Reportf(p, "TESTO006", provider.Pos(suite),
 			"Cases%s is not used by any test parameter",
 			name,
 		)

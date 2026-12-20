@@ -1,6 +1,10 @@
 package analyzer
 
-import "golang.org/x/tools/go/analysis"
+import (
+	"golang.org/x/tools/go/analysis"
+
+	"github.com/nashabanov/testolint/internal/reporting"
+)
 
 func checkSharedBeforeEachWrite(p *analysis.Pass, model *parallelModel) {
 	for _, read := range model.sharedReads {
@@ -9,7 +13,7 @@ func checkSharedBeforeEachWrite(p *analysis.Pass, model *parallelModel) {
 		if read.storesContext || read.event.inCleanup || read.alsoReadInCleanup {
 			continue
 		}
-		reportf(p, "TESTO014", read.event.pos,
+		reporting.Reportf(p, "TESTO014", read.event.pos,
 			"shared BeforeEach field %q can be overwritten before parallel use; capture a local value",
 			read.event.field.Name())
 	}

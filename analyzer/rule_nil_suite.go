@@ -7,6 +7,7 @@ import (
 	"golang.org/x/tools/go/analysis"
 
 	"github.com/nashabanov/testolint/internal/model"
+	"github.com/nashabanov/testolint/internal/reporting"
 )
 
 func checkNilSuite(p *analysis.Pass, call *model.Run) {
@@ -20,7 +21,7 @@ func checkNilSuite(p *analysis.Pass, call *model.Run) {
 		return
 	}
 	if call.SuiteValue == nil || nilPointerExpr(p.TypesInfo, call.SuiteValue) {
-		reportf(p, "TESTO012", call.SuiteExpr.Pos(),
+		reporting.Reportf(p, "TESTO012", call.SuiteExpr.Pos(),
 			"suite argument is statically nil")
 	}
 }

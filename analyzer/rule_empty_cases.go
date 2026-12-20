@@ -9,6 +9,7 @@ import (
 
 	"github.com/nashabanov/testolint/internal/calls"
 	"github.com/nashabanov/testolint/internal/model"
+	"github.com/nashabanov/testolint/internal/reporting"
 )
 
 func checkEmptyCases(p *analysis.Pass, suite *model.Suite) {
@@ -28,7 +29,7 @@ func checkEmptyCases(p *analysis.Pass, suite *model.Suite) {
 			continue
 		}
 		if emptySliceExpr(p.TypesInfo, ret.Results[0]) {
-			reportf(p, "TESTO010", provider.Pos(suite),
+			reporting.Reportf(p, "TESTO010", provider.Pos(suite),
 				"%s always returns an empty case set", provider.Func.Name())
 		}
 	}

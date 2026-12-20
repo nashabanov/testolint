@@ -8,6 +8,7 @@ import (
 
 	"github.com/nashabanov/testolint/internal/calls"
 	"github.com/nashabanov/testolint/internal/model"
+	"github.com/nashabanov/testolint/internal/reporting"
 )
 
 type fatalWalker struct {
@@ -131,7 +132,7 @@ func (w *fatalWalker) call(c *ast.CallExpr, state execution, spawn *ast.GoStmt) 
 				w.reported[state.async] = true
 				related := state.path.Related()
 				related = append(related, analysis.RelatedInformation{Pos: c.Pos(), End: c.End(), Message: "Testo " + symbol.Method + " terminates the calling goroutine"})
-				report(w.pass, "TESTO032", analysis.Diagnostic{Pos: state.async.Pos(), End: state.async.End(), Message: "call " + symbol.Method + " from the test goroutine", Related: related})
+				reporting.Report(w.pass, "TESTO032", analysis.Diagnostic{Pos: state.async.Pos(), End: state.async.End(), Message: "call " + symbol.Method + " from the test goroutine", Related: related})
 			}
 		}
 		return

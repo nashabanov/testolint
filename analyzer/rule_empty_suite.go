@@ -4,6 +4,7 @@ import (
 	"golang.org/x/tools/go/analysis"
 
 	"github.com/nashabanov/testolint/internal/model"
+	"github.com/nashabanov/testolint/internal/reporting"
 )
 
 func checkEmptySuite(p *analysis.Pass, suite *model.Suite) {
@@ -13,6 +14,6 @@ func checkEmptySuite(p *analysis.Pass, suite *model.Suite) {
 		}
 	}
 	obj := suite.Type.Obj()
-	reportf(p, "TESTO011", obj.Pos(),
+	reporting.Reportf(p, "TESTO011", obj.Pos(),
 		"suite %q contains no tests", obj.Name())
 }

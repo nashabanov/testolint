@@ -9,6 +9,7 @@ import (
 
 	"github.com/nashabanov/testolint/internal/calls"
 	"github.com/nashabanov/testolint/internal/model"
+	"github.com/nashabanov/testolint/internal/reporting"
 )
 
 // A fresh zero-initialized suite and default BeforeAll establish the field's
@@ -77,7 +78,7 @@ func checkProviderBeforeEachDependency(p *analysis.Pass, call *model.Run) {
 		}
 		read, ok := ast.Unparen(cases.Elts[0]).(*ast.StarExpr)
 		if ok && receiverPointerField(p.TypesInfo, read.X, provider) == field {
-			reportf(p, "TESTO023", read.Pos(),
+			reporting.Reportf(p, "TESTO023", read.Pos(),
 				"provider dereferences nil field %q before BeforeEach initializes it; initialize it before collection, for example in BeforeAll", field.Name())
 		}
 	}

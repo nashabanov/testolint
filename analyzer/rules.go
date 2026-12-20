@@ -4,6 +4,7 @@ import (
 	"golang.org/x/tools/go/analysis"
 
 	"github.com/nashabanov/testolint/internal/model"
+	"github.com/nashabanov/testolint/internal/registry"
 )
 
 type suiteRule func(*analysis.Pass, *model.Suite)
@@ -27,10 +28,15 @@ func (factory suiteFactory) bind(ctx *analysisContext) suiteRule { return factor
 type parallelRule func(*analysis.Pass, *parallelModel)
 
 type ruleSet struct {
+	selected map[registry.ID]bool
 	suites   []suiteCheck
 	parallel []parallelRule
 	// Final suite checks retain their reporting order after parallel checks.
 	afterParallel []suiteRule
 	runs          []runRule
 	packages      []packageRule
+}
+
+func (r ruleSet) empty() bool {
+	return len(r.suites)+len(r.parallel)+len(r.afterParallel)+len(r.runs)+len(r.packages) == 0
 }

@@ -6,6 +6,7 @@ import (
 	"golang.org/x/tools/go/analysis"
 
 	"github.com/nashabanov/testolint/internal/model"
+	"github.com/nashabanov/testolint/internal/reporting"
 )
 
 func checkMissingCaseProvider(p *analysis.Pass, suite *model.Suite) {
@@ -26,7 +27,7 @@ func checkMissingCaseProvider(p *analysis.Pass, suite *model.Suite) {
 			if !pos.IsValid() {
 				pos = test.Method.Pos(suite)
 			}
-			reportf(p, "TESTO003", pos,
+			reporting.Reportf(p, "TESTO003", pos,
 				"parameter %q requires Cases%s",
 				param.Name,
 				param.Name,

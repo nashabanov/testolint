@@ -8,10 +8,12 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+
+	"github.com/nashabanov/testolint/internal/registry"
 )
 
 func TestRegistry(t *testing.T) {
-	registered := make(map[ruleID]bool)
+	registered := make(map[registry.ID]bool)
 	names := make(map[string]bool)
 	checkers := make(map[uintptr]bool)
 	for _, registration := range registrations {
@@ -36,7 +38,7 @@ func TestRegistry(t *testing.T) {
 				t.Errorf("duplicate registration: %s", id)
 			}
 			registered[id] = true
-			if _, ok := registry[id]; !ok {
+			if _, ok := registry.Lookup(id); !ok {
 				t.Errorf("missing metadata: %s", id)
 			}
 		}
@@ -45,11 +47,11 @@ func TestRegistry(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	documented := make(map[ruleID]bool)
+	documented := make(map[registry.ID]bool)
 	for _, match := range regexp.MustCompile("(?m)^\\| <a id=\"testo[0-9]+\"></a>\\[`([A-Z]+[0-9]+)`\\]").FindAllSubmatch(catalog, -1) {
-		documented[ruleID(match[1])] = true
+		documented[registry.ID(match[1])] = true
 	}
-	for id, meta := range registry {
+	for id, meta := range registry.All() {
 		if !registered[id] {
 			t.Errorf("unregistered rule: %s", id)
 		}
@@ -79,7 +81,7 @@ func TestRegistry(t *testing.T) {
 			t.Errorf("empty or duplicate name: %s", id)
 		}
 		names[meta.Name] = true
-		if meta.Class != correctness && meta.Class != policy && meta.Class != style {
+		if meta.Class != registry.Correctness && meta.Class != registry.Policy && meta.Class != registry.Style {
 			t.Errorf("invalid class: %s", id)
 		}
 		if meta.EnableByDefault != (id != "TESTO025" && id != "TESTO026" && id != "TESTO028" && id != "TESTO029" && id != "TESTO031" && id != "TESTO030" && id != "TESTO032") {
@@ -94,7 +96,7 @@ func TestRegistry(t *testing.T) {
 	}
 	// Keep every existing diagnostic covered without depending on map iteration order.
 	for i := 1; i <= 24; i++ {
-		if !registered[ruleID(fmt.Sprintf("TESTO%03d", i))] {
+		if !registered[registry.ID(fmt.Sprintf("TESTO%03d", i))] {
 			t.Errorf("missing existing rule %d", i)
 		}
 	}
@@ -102,7 +104,7 @@ func TestRegistry(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	emitted := make(map[ruleID]bool)
+	emitted := make(map[registry.ID]bool)
 	for _, file := range files {
 		if strings.HasSuffix(file, "_test.go") {
 			continue
@@ -112,7 +114,7 @@ func TestRegistry(t *testing.T) {
 			t.Fatal(err)
 		}
 		for _, id := range regexp.MustCompile(`"TESTO[0-9]{3}"`).FindAll(source, -1) {
-			emitted[ruleID(strings.Trim(string(id), "\""))] = true
+			emitted[registry.ID(strings.Trim(string(id), "\""))] = true
 		}
 	}
 	for id := range emitted {
@@ -133,8 +135,8 @@ func TestDocumentationLinks(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(files) != len(registry) {
-		t.Fatalf("rule pages=%d, registry=%d", len(files), len(registry))
+	if len(files) != registry.Len() {
+		t.Fatalf("rule pages=%d, registry=%d", len(files), registry.Len())
 	}
 	guides, err := filepath.Glob("../docs/*.md")
 	if err != nil {

@@ -10,6 +10,8 @@ import (
 
 	"github.com/nashabanov/testolint/internal/calls"
 	"github.com/nashabanov/testolint/internal/model"
+	"github.com/nashabanov/testolint/internal/registry"
+	"github.com/nashabanov/testolint/internal/reporting"
 )
 
 const allureImportPath = "github.com/ozontech/testo-allure"
@@ -107,7 +109,7 @@ func stepStatement(p *analysis.Pass, stmt ast.Stmt) bool {
 // Read physical source lines (not //line-adjusted positions). Comments do not
 // count as whitespace. Insert before all leading comments of the next statement,
 // preserving a trailing comment on the previous statement and the line ending.
-func requireBlank(p *analysis.Pass, id ruleID, previous, next ast.Stmt) {
+func requireBlank(p *analysis.Pass, id registry.ID, previous, next ast.Stmt) {
 	file := p.Fset.File(previous.Pos())
 	if file == nil || p.Fset.File(next.Pos()) != file {
 		return
@@ -169,5 +171,5 @@ func requireBlank(p *analysis.Pass, id ruleID, previous, next ast.Stmt) {
 	if id == "TESTO025" {
 		message = "insert a blank line after test metadata"
 	}
-	report(p, id, analysis.Diagnostic{Pos: next.Pos(), Message: message, SuggestedFixes: fixes})
+	reporting.Report(p, id, analysis.Diagnostic{Pos: next.Pos(), Message: message, SuggestedFixes: fixes})
 }

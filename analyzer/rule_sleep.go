@@ -8,6 +8,7 @@ import (
 
 	"github.com/nashabanov/testolint/internal/calls"
 	"github.com/nashabanov/testolint/internal/model"
+	"github.com/nashabanov/testolint/internal/reporting"
 )
 
 type bodyVisitor func(*ast.BlockStmt, types.Object)
@@ -83,7 +84,7 @@ func checkSleep(ctx *analysisContext) {
 			}
 			if fn.Pkg() != nil && fn.Pkg().Path() == "time" && fn.Name() == "Sleep" && !reported[c] {
 				reported[c] = true
-				report(p, "TESTO027", analysis.Diagnostic{Pos: c.Pos(), Message: "avoid time.Sleep in tests; use polling or another condition-based wait", Related: path.Related()})
+				reporting.Report(p, "TESTO027", analysis.Diagnostic{Pos: c.Pos(), Message: "avoid time.Sleep in tests; use polling or another condition-based wait", Related: path.Related()})
 			} else if edge, ok := bodies.Resolve(fn, c, path); ok {
 				walk(edge.Body, append(path, edge))
 			}

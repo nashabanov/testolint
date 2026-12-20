@@ -1,4 +1,4 @@
-package analyzer
+package reporting
 
 import (
 	"go/ast"
@@ -34,7 +34,7 @@ func TestDirectivePositions(t *testing.T) {
 			}
 			var got []token.Pos
 			p := &analysis.Pass{Fset: fs, Files: []*ast.File{file}, ReadFile: func(string) ([]byte, error) { return source, nil }, Report: func(d analysis.Diagnostic) { got = append(got, d.Pos) }}
-			emit, err := directiveReporter(p)
+			reporter, err := New(p, nil)
 			if (err != nil) != tc.invalid {
 				t.Fatalf("error = %v", err)
 			}
@@ -42,7 +42,7 @@ func TestDirectivePositions(t *testing.T) {
 				return
 			}
 			for _, d := range file.Decls {
-				emit(analysis.Diagnostic{Pos: d.Pos(), Category: "TESTO027"})
+				reporter.Report(analysis.Diagnostic{Pos: d.Pos(), Category: "TESTO027"})
 			}
 			if len(got) != 1 || got[0] != file.Decls[1].Pos() {
 				t.Fatalf("reported %v", got)

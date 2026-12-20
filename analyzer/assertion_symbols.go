@@ -1,11 +1,15 @@
 package analyzer
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/nashabanov/testolint/internal/registry"
+)
 
 // Explicit assertion APIs from testify v1.11.1 generated forwarding methods.
 // Constructors and object-comparison utilities are intentionally absent.
-func builtinAssertions() map[Symbol]ruleID {
-	result := map[Symbol]ruleID{}
+func builtinAssertions() map[Symbol]registry.ID {
+	result := map[Symbol]registry.ID{}
 	// Testo Allure v1.5.0 native assertion APIs. Accessors and modifiers
 	// Require, Assert, Hidden and Masked are deliberately excluded.
 	for _, name := range strings.Fields(`Condition Contains DirExists ElementsMatch Empty Equal EqualError EqualExportedValues EqualValues Error ErrorAs ErrorContains ErrorIs Eventually Exactly False FileExists Greater GreaterOrEqual HTTPBodyContains HTTPBodyNotContains HTTPError HTTPRedirect HTTPStatusCode HTTPSuccess Implements InDelta InDeltaMapValues InDeltaSlice InEpsilon InEpsilonSlice IsDecreasing IsIncreasing IsNonDecreasing IsNonIncreasing IsType JSONEq Len Less LessOrEqual Negative Never Nil NoDirExists NoError NoFileExists NotContains NotElementsMatch NotEmpty NotEqual NotEqualValues NotErrorAs NotErrorIs NotImplements NotNil NotPanics NotRegexp NotSame NotSubset NotZero Panics PanicsWithError PanicsWithValue Positive Regexp Same Subset True WithinDuration WithinRange YAMLEq Zero`) {

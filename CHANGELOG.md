@@ -4,6 +4,11 @@
 
 ### Changed
 
+- Centralized diagnostic formatting, rule filtering, skip directives and
+  deduplication in `internal/reporting`. Configuration and reporting share
+  the rule metadata in `internal/registry`.
+- Added a regression fixture for disabled diagnostics and skip directives
+  when multiple IDs share a checker. Updated the repository map.
 - Moved suite, method and run discovery into `internal/discovery`. Run
   discovery now links local suite models before returning them to the
   analysis context. Added regression coverage and updated the repository map.
@@ -29,6 +34,11 @@
 
 ### Changed
 
+- Centralized diagnostic formatting, rule filtering, skip directives and
+  deduplication in `internal/reporting`. Configuration and reporting share
+  the rule metadata in `internal/registry`.
+- Added a regression fixture for disabled diagnostics and skip directives
+  when multiple IDs share a checker. Updated the repository map.
 - **Breaking change in the CLI and golangci-lint plugin.** Replace
   `//testolint:ignore-next-line TESTO027 reason` with `//testolint:skip TESTO027`.
   Move explanations above the directive. The old syntax now fails analysis.
@@ -41,6 +51,11 @@
 
 ### Changed
 
+- Centralized diagnostic formatting, rule filtering, skip directives and
+  deduplication in `internal/reporting`. Configuration and reporting share
+  the rule metadata in `internal/registry`.
+- Added a regression fixture for disabled diagnostics and skip directives
+  when multiple IDs share a checker. Updated the repository map.
 - **TESTO027 is enabled by default and now follows local helper chains.**
   Upgrading can reveal new findings in existing helpers. Each `time.Sleep`
   is reported once at the call itself, with the caller path attached.
@@ -95,6 +110,11 @@ time.Sleep(interval)
 
 ### Changed
 
+- Centralized diagnostic formatting, rule filtering, skip directives and
+  deduplication in `internal/reporting`. Configuration and reporting share
+  the rule metadata in `internal/registry`.
+- Added a regression fixture for disabled diagnostics and skip directives
+  when multiple IDs share a checker. Updated the repository map.
 - Reuse analysis results for structure checks and local helpers.
 - Consolidate rule documentation, configuration examples and analysis limitations
   for 0.10.0.
@@ -121,6 +141,11 @@ time.Sleep(interval)
 
 ### Changed
 
+- Centralized diagnostic formatting, rule filtering, skip directives and
+  deduplication in `internal/reporting`. Configuration and reporting share
+  the rule metadata in `internal/registry`.
+- Added a regression fixture for disabled diagnostics and skip directives
+  when multiple IDs share a checker. Updated the repository map.
 - Enable TESTO027 by default following the maintainer's project audit; document
   CLI and plugin opt-out settings. TESTO025/026 remain opt-in.
 - Append a rule-specific documentation link to diagnostic messages and use the
@@ -220,6 +245,11 @@ time.Sleep(interval)
 
 ### Changed
 
+- Centralized diagnostic formatting, rule filtering, skip directives and
+  deduplication in `internal/reporting`. Configuration and reporting share
+  the rule metadata in `internal/registry`.
+- Added a regression fixture for disabled diagnostics and skip directives
+  when multiple IDs share a checker. Updated the repository map.
 - Extend TESTO010 to built-in make of slices with constant zero length and an
   omitted or constant nonnegative capacity. Share proven emptiness with parallel
   lifecycle multiplicity; preserve silence for unknown lengths/capacities.
@@ -376,6 +406,11 @@ time.Sleep(interval)
 
 ### Changed
 
+- Centralized diagnostic formatting, rule filtering, skip directives and
+  deduplication in `internal/reporting`. Configuration and reporting share
+  the rule metadata in `internal/registry`.
+- Added a regression fixture for disabled diagnostics and skip directives
+  when multiple IDs share a checker. Updated the repository map.
 - Split TESTO014–017 into four separately registered rules, backed by a shared
   model built once per suite. Separate AST parsing, provider counts and
   shared-field analysis from diagnostic reporting; remove nested parser closures.
@@ -410,6 +445,11 @@ time.Sleep(interval)
 
 ### Changed
 
+- Centralized diagnostic formatting, rule filtering, skip directives and
+  deduplication in `internal/reporting`. Configuration and reporting share
+  the rule metadata in `internal/registry`.
+- Added a regression fixture for disabled diagnostics and skip directives
+  when multiple IDs share a checker. Updated the repository map.
 - Add separate run-level rules with shared discovery and diagnostic deduplication,
   keep analysis state local, and modernize loops and test error handling.
 - Use the latest published release in installation examples and record pre-release checks.
@@ -437,6 +477,11 @@ time.Sleep(interval)
 
 ### Changed
 
+- Centralized diagnostic formatting, rule filtering, skip directives and
+  deduplication in `internal/reporting`. Configuration and reporting share
+  the rule metadata in `internal/registry`.
+- Added a regression fixture for disabled diagnostics and skip directives
+  when multiple IDs share a checker. Updated the repository map.
 - Share provider signature validation between `TESTO004`, `TESTO005`, and
   `TESTO010`, preserving diagnostic messages and behavior.
 - Update README installation examples to target v0.2.0 once its tag is published.

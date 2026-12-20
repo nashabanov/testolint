@@ -11,6 +11,8 @@ import (
 
 	"github.com/nashabanov/testolint/internal/calls"
 	"github.com/nashabanov/testolint/internal/model"
+	"github.com/nashabanov/testolint/internal/registry"
+	"github.com/nashabanov/testolint/internal/reporting"
 )
 
 // Symbol identifies either a package function or a method on a declared type.
@@ -55,7 +57,7 @@ func symbolOf(fn *types.Func) Symbol {
 type operation struct {
 	call    *ast.CallExpr
 	site    *ast.CallExpr
-	id      ruleID
+	id      registry.ID
 	covered bool
 	nested  *types.Func
 	path    calls.Path
@@ -65,8 +67,8 @@ type operationWalker struct {
 	pass           *analysis.Pass
 	facts          *calls.Facts
 	bodies         calls.Local
-	kinds          map[Symbol]ruleID
-	patterns       map[Symbol]ruleID
+	kinds          map[Symbol]registry.ID
+	patterns       map[Symbol]registry.ID
 	operations     []operation
 	events         []phaseEvent
 	collectPhases  bool
@@ -74,7 +76,7 @@ type operationWalker struct {
 	helpers        map[*types.Func]helperFacts
 }
 
-func stepCoverage(config StyleConfig, selected map[ruleID]bool) suiteFactory {
+func stepCoverage(config StyleConfig, selected map[registry.ID]bool) suiteFactory {
 	return func(ctx *analysisContext) suiteRule {
 		var walker *operationWalker
 		return func(_ *analysis.Pass, s *model.Suite) {
@@ -93,10 +95,10 @@ func stepCoverage(config StyleConfig, selected map[ruleID]bool) suiteFactory {
 func newOperationWalker(ctx *analysisContext, config StyleConfig) *operationWalker {
 	w := &operationWalker{
 		pass: ctx.pass, collectPhases: true, facts: ctx.facts(), bodies: ctx.localCalls(),
-		kinds: builtinAssertions(), patterns: map[Symbol]ruleID{}, helpers: map[*types.Func]helperFacts{},
+		kinds: builtinAssertions(), patterns: map[Symbol]registry.ID{}, helpers: map[*types.Func]helperFacts{},
 	}
 	// Built-ins are exact. Keep only configured patterns on the scan path.
-	add := func(symbols []Symbol, id ruleID) {
+	add := func(symbols []Symbol, id registry.ID) {
 		for _, symbol := range symbols {
 			if symbol.specificity() == 100 {
 				w.kinds[symbol] = id
@@ -125,7 +127,7 @@ func (w *operationWalker) checkSuite(s *model.Suite, config StyleConfig) {
 		}
 		reported := map[struct {
 			pos token.Pos
-			id  ruleID
+			id  registry.ID
 		}]bool{}
 		for _, op := range w.operations {
 			if op.covered {
@@ -144,13 +146,13 @@ func (w *operationWalker) checkSuite(s *model.Suite, config StyleConfig) {
 			}
 			key := struct {
 				pos token.Pos
-				id  ruleID
+				id  registry.ID
 			}{site.Pos(), op.id}
 			if reported[key] {
 				continue
 			}
 			reported[key] = true
-			report(p, op.id, analysis.Diagnostic{Pos: site.Pos(), End: site.End(), Message: message, Related: related})
+			reporting.Report(p, op.id, analysis.Diagnostic{Pos: site.Pos(), End: site.End(), Message: message, Related: related})
 		}
 	}
 }
@@ -351,12 +353,12 @@ func (s Symbol) matches(other Symbol) bool {
 	match := func(a, b string) bool { return a == b || a == "*" && b != "" }
 	return pkg && match(s.Function, other.Function) && match(s.Receiver, other.Receiver) && match(s.Method, other.Method)
 }
-func (w *operationWalker) kind(symbol Symbol) (ruleID, bool) {
+func (w *operationWalker) kind(symbol Symbol) (registry.ID, bool) {
 	if id, ok := w.kinds[symbol]; ok {
 		return id, true
 	}
 	best := -1
-	var result ruleID
+	var result registry.ID
 	for pattern, id := range w.patterns {
 		if pattern.matches(symbol) && pattern.specificity() > best {
 			best, result = pattern.specificity(), id

@@ -9,6 +9,7 @@ import (
 
 	"github.com/nashabanov/testolint/internal/calls"
 	"github.com/nashabanov/testolint/internal/model"
+	"github.com/nashabanov/testolint/internal/reporting"
 )
 
 func allureContext(t types.Type) bool {
@@ -86,7 +87,7 @@ func checkRequiredHeaderWithConfig(p *analysis.Pass, s *model.Suite, config Head
 			}
 		}
 		if len(missing) > 0 {
-			reportf(p, "TESTO028", test.Func().Pos(), "missing required test metadata: %s", strings.Join(missing, ", "))
+			reporting.Reportf(p, "TESTO028", test.Func().Pos(), "missing required test metadata: %s", strings.Join(missing, ", "))
 		}
 	}
 }

@@ -1,6 +1,10 @@
 package analyzer
 
-import "golang.org/x/tools/go/analysis"
+import (
+	"golang.org/x/tools/go/analysis"
+
+	"github.com/nashabanov/testolint/internal/reporting"
+)
 
 func checkSharedFixtureCleanup(p *analysis.Pass, model *parallelModel) {
 	for _, read := range model.sharedReads {
@@ -8,7 +12,7 @@ func checkSharedFixtureCleanup(p *analysis.Pass, model *parallelModel) {
 		if read.storesContext || !read.event.inCleanup {
 			continue
 		}
-		reportf(p, "TESTO015", read.event.pos,
+		reporting.Reportf(p, "TESTO015", read.event.pos,
 			"Cleanup reads shared field %q after another execution can replace it; capture a local value",
 			read.event.field.Name())
 	}

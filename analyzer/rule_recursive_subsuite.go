@@ -9,6 +9,7 @@ import (
 	"golang.org/x/tools/go/analysis"
 
 	"github.com/nashabanov/testolint/internal/model"
+	"github.com/nashabanov/testolint/internal/reporting"
 )
 
 func checkRecursiveSubSuite(p *analysis.Pass, call *model.Run) {
@@ -68,7 +69,7 @@ func checkRecursiveSubSuite(p *analysis.Pass, call *model.Run) {
 	if !directRecurrenceSuite(methodSet, fn, tType) {
 		return
 	}
-	reportf(p, "TESTO013", call.Call.Pos(),
+	reporting.Reportf(p, "TESTO013", call.Call.Pos(),
 		"recursive RunSubSuite invocation")
 }
 

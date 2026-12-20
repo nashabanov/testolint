@@ -1,6 +1,10 @@
 package analyzer
 
-import "golang.org/x/tools/go/analysis"
+import (
+	"golang.org/x/tools/go/analysis"
+
+	"github.com/nashabanov/testolint/internal/reporting"
+)
 
 func checkDuplicateParallelLifecycle(p *analysis.Pass, model *parallelModel) {
 	for _, path := range model.paths {
@@ -15,7 +19,7 @@ func checkDuplicateParallelLifecycle(p *analysis.Pass, model *parallelModel) {
 				continue
 			}
 			if seen {
-				reportf(p, "TESTO017", event.pos,
+				reporting.Reportf(p, "TESTO017", event.pos,
 					"Parallel called again on the same test context across lifecycle/test bodies")
 			}
 			seen = true

@@ -4,6 +4,8 @@ import (
 	"go/ast"
 	"go/token"
 	"golang.org/x/tools/go/analysis"
+
+	"github.com/nashabanov/testolint/internal/reporting"
 )
 
 type testPhase uint8
@@ -45,7 +47,7 @@ func reportPhases(p *analysis.Pass, events []phaseEvent, config PhaseConfig) {
 				related = []analysis.RelatedInformation{{Pos: event.call.Pos(), End: event.call.End(), Message: "phase transition inside helper"}}
 			}
 			if !reported[call.Pos()] {
-				report(p, "TESTO030", analysis.Diagnostic{Pos: call.Pos(), End: call.End(), Message: "test phases must follow Setup, Action, Assert order", Related: related})
+				reporting.Report(p, "TESTO030", analysis.Diagnostic{Pos: call.Pos(), End: call.End(), Message: "test phases must follow Setup, Action, Assert order", Related: related})
 				reported[call.Pos()] = true
 			}
 		}

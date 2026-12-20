@@ -11,10 +11,13 @@ import (
 
 	"github.com/nashabanov/testolint/internal/discovery"
 	"github.com/nashabanov/testolint/internal/model"
+	"github.com/nashabanov/testolint/internal/registry"
+	"github.com/nashabanov/testolint/internal/reporting"
 )
 
 func TestAnalyzer(t *testing.T) {
 	tests := []string{
+		"reporting",
 		"shared_analysis",
 		"fatal_async",
 		"operation_ignore", "operation_patterns",
@@ -63,6 +66,18 @@ func TestAnalyzer(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt, func(t *testing.T) {
 			analyzer := Analyzer
+			if tt == "reporting" {
+				analyzer = &analysis.Analyzer{
+					Name: "reportingtest",
+					Doc:  "check filtering and deduplication in the rule pipeline",
+					Run: func(p *analysis.Pass) (any, error) {
+						rules := selectedRules(map[registry.ID]bool{"TESTO019": true})
+						// Run the multi-ID checker twice to exercise the shared reporter.
+						rules.packages = append(rules.packages, rules.packages...)
+						return runWithRules(p, rules)
+					},
+				}
+			}
 			if tt == "shared_analysis" {
 				analyzer = sharedAnalyzer(t, tt)
 			}
@@ -193,7 +208,7 @@ func TestAnalyzer(t *testing.T) {
 							p.Reportf(call.SuiteExpr.Pos(), "TESTO_RUN_PIPELINE: run")
 							// The same diagnostic is also emitted by a suite rule.
 							if named, ok := call.SuiteType.(*types.Named); ok && named.Obj().Name() == "Empty" {
-								reportf(p, "TESTO011", named.Obj().Pos(), "suite %q contains no tests", "Empty")
+								reporting.Reportf(p, "TESTO011", named.Obj().Pos(), "suite %q contains no tests", "Empty")
 							}
 						}
 						reportOther := func(p *analysis.Pass, call *model.Run) {
@@ -209,8 +224,8 @@ func TestAnalyzer(t *testing.T) {
 								p.Reportf(suite.Type.Obj().Pos(), "TESTO_RUN_PIPELINE: after parallel")
 							}
 						}
-						selected := make(map[ruleID]bool)
-						for id := range registry {
+						selected := make(map[registry.ID]bool)
+						for id := range registry.All() {
 							selected[id] = true
 						}
 						all := selectedRules(selected)
@@ -308,7 +323,8 @@ func TestAnalyzer(t *testing.T) {
 					pass := *p
 					pass.Report = func(d analysis.Diagnostic) {
 						id, _, _ := strings.Cut(d.Message, ": ")
-						if d.Category != id || d.URL != registry[ruleID(id)].DocURL ||
+						meta, ok := registry.Lookup(registry.ID(id))
+						if !ok || d.Category != id || d.URL != meta.DocURL ||
 							!strings.HasSuffix(d.Message, " ("+d.URL+")") || strings.Count(d.Message, d.URL) != 1 || strings.Count(d.Message, id+": ") != 1 {
 							t.Errorf("diagnostic metadata: Category=%q URL=%q for %s", d.Category, d.URL, id)
 						}

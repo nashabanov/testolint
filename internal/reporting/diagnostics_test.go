@@ -1,4 +1,4 @@
-package analyzer
+package reporting
 
 import (
 	"go/token"
@@ -9,6 +9,7 @@ import (
 )
 
 func TestReport(t *testing.T) {
+	const docs = "https://github.com/nashabanov/testolint/blob/main/docs/rules/"
 	original := analysis.Diagnostic{
 		Pos: 10, End: 20, Message: "message",
 		Related:        []analysis.RelatedInformation{{Pos: 30, End: 40, Message: "related"}},
@@ -16,19 +17,19 @@ func TestReport(t *testing.T) {
 	}
 	var got []analysis.Diagnostic
 	pass := &analysis.Pass{Report: func(d analysis.Diagnostic) { got = append(got, d) }}
-	report(pass, "TESTO004", original)
+	Report(pass, "TESTO004", original)
 	want := original
 	want.Message = "TESTO004: message (https://github.com/nashabanov/testolint/blob/main/docs/rules/TESTO004.md)"
 	want.Category = "TESTO004"
-	want.URL = registry["TESTO004"].DocURL
+	want.URL = docs + "TESTO004.md"
 	if !reflect.DeepEqual(got, []analysis.Diagnostic{want}) {
 		t.Fatalf("report = %+v, want %+v", got, want)
 	}
 	if original.Message != "message" {
 		t.Fatal("input diagnostic mutated")
 	}
-	reportf(pass, "TESTO006", token.Pos(50), "unused %q", "provider")
-	if got[1].Message != `TESTO006: unused "provider" (https://github.com/nashabanov/testolint/blob/main/docs/rules/TESTO006.md)` || got[1].Category != "TESTO006" || got[1].URL != registry["TESTO006"].DocURL || got[1].Pos != 50 {
+	Reportf(pass, "TESTO006", token.Pos(50), "unused %q", "provider")
+	if got[1].Message != `TESTO006: unused "provider" (https://github.com/nashabanov/testolint/blob/main/docs/rules/TESTO006.md)` || got[1].Category != "TESTO006" || got[1].URL != docs+"TESTO006.md" || got[1].Pos != 50 {
 		t.Fatalf("reportf = %+v", got[1])
 	}
 }
@@ -39,7 +40,7 @@ func TestReportUnknownID(t *testing.T) {
 			t.Error("unknown ID did not panic")
 		}
 	}()
-	report(&analysis.Pass{Report: func(analysis.Diagnostic) { t.Error("unknown ID reported") }}, "TESTO999", analysis.Diagnostic{})
+	Report(&analysis.Pass{Report: func(analysis.Diagnostic) { t.Error("unknown ID reported") }}, "TESTO999", analysis.Diagnostic{})
 }
 
 func TestDeduplicatingReporter(t *testing.T) {
@@ -58,19 +59,28 @@ func TestDeduplicatingReporter(t *testing.T) {
 	category.Category = "TESTO004"
 	variants = append(variants, category)
 	url := base
-	url.URL = ruleDocURL
+	url.URL = "https://example.org/rules"
 	variants = append(variants, url)
 	var got []analysis.Diagnostic
-	emit := deduplicatingReporter(func(d analysis.Diagnostic) { got = append(got, d) })
+	p := &analysis.Pass{Report: func(d analysis.Diagnostic) { got = append(got, d) }}
+	reporter, err := New(p, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
 	for _, d := range variants {
-		emit(d)
-		emit(d)
+		reporter.Report(d)
+		reporter.Report(d)
 	}
 	if !reflect.DeepEqual(got, variants) {
 		t.Fatalf("deduplication lost context or order: %+v", got)
 	}
 	var second []analysis.Diagnostic
-	deduplicatingReporter(func(d analysis.Diagnostic) { second = append(second, d) })(base)
+	p.Report = func(d analysis.Diagnostic) { second = append(second, d) }
+	another, err := New(p, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	another.Report(base)
 	if len(second) != 1 {
 		t.Fatal("deduplication state shared between passes")
 	}
