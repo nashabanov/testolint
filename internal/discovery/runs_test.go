@@ -1,4 +1,4 @@
-package analyzer
+package discovery
 
 import (
 	"go/ast"
@@ -8,6 +8,9 @@ import (
 	"testing"
 
 	"golang.org/x/tools/go/analysis"
+
+	"github.com/nashabanov/testolint/internal/calls"
+	"github.com/nashabanov/testolint/internal/model"
 )
 
 func TestDiscoverRunsMissingTypeInfo(t *testing.T) {
@@ -20,7 +23,11 @@ func TestDiscoverRunsMissingTypeInfo(t *testing.T) {
 	}
 	for _, info := range []*types.Info{nil, {}} {
 		p := &analysis.Pass{Fset: fset, Files: []*ast.File{file}, TypesInfo: info}
-		if got := discoverRuns(p); len(got) != 0 {
+		got := Runs(p, calls.Collect(p), func() []*model.Suite {
+			t.Fatal("unexpected suite discovery without type information")
+			return nil
+		})
+		if len(got) != 0 {
 			t.Fatalf("unexpected runs without type information: %v", got)
 		}
 	}

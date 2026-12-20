@@ -9,6 +9,7 @@ import (
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/analysistest"
 
+	"github.com/nashabanov/testolint/internal/discovery"
 	"github.com/nashabanov/testolint/internal/model"
 )
 
@@ -49,6 +50,7 @@ func TestAnalyzer(t *testing.T) {
 		"param_visibility",
 		"discovery",
 		"run_discovery",
+		"run_links",
 		"run_pipeline",
 		"nil_suite",
 		"recursive_subsuite",
@@ -144,7 +146,7 @@ func TestAnalyzer(t *testing.T) {
 					Name: "discoverytest",
 					Doc:  "check discovered suite models and ordinary diagnostics",
 					Run: func(p *analysis.Pass) (any, error) {
-						for _, suite := range discoverSuites(p) {
+						for _, suite := range discovery.Suites(p) {
 							if suite.TType == nil || suite.MethodSet == nil || suite.CasesByName == nil {
 								t.Errorf("incomplete model for %s", suite.Type.Obj().Name())
 							}
@@ -154,14 +156,23 @@ func TestAnalyzer(t *testing.T) {
 					},
 				}
 			}
-			if tt == "run_discovery" {
+			if tt == "run_discovery" || tt == "run_links" {
 				analyzer = &analysis.Analyzer{
 					Name: "rundiscoverytest",
 					Doc:  "check discovered run models and ordinary diagnostics",
 					Run: func(p *analysis.Pass) (any, error) {
-						for _, call := range discoverRuns(p) {
+						ctx := newAnalysisContext(p, defaultBuilders())
+						for _, call := range discovery.Runs(p, ctx.facts(), ctx.suites) {
 							if call.SuiteType == nil || call.SuiteExpr != call.Call.Args[1] {
 								t.Fatal("incomplete run model")
+							}
+							if tt == "run_links" {
+								name := "unlinked"
+								if call.Suite != nil {
+									name = call.Suite.Type.Obj().Name()
+								}
+								p.Reportf(call.SuiteExpr.Pos(), "TESTO_RUN_LINK: %s", name)
+								continue
 							}
 							name := "RunSuite"
 							if call.Kind == model.RunSubSuite {

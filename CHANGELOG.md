@@ -4,6 +4,9 @@
 
 ### Changed
 
+- Moved suite, method and run discovery into `internal/discovery`. Run
+  discovery now links local suite models before returning them to the
+  analysis context. Added regression coverage and updated the repository map.
 - Extracted Testo suite and run types into `internal/model` and shared call
   analysis into `internal/calls`. The public analyzer API is unchanged.
 - Updated `make test-cov` and the contributor guide to account for internal

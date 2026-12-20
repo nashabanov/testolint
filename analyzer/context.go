@@ -1,12 +1,12 @@
 package analyzer
 
 import (
-	"go/types"
 	"sync"
 
 	"golang.org/x/tools/go/analysis"
 
 	"github.com/nashabanov/testolint/internal/calls"
+	"github.com/nashabanov/testolint/internal/discovery"
 	"github.com/nashabanov/testolint/internal/model"
 )
 
@@ -30,11 +30,16 @@ type analysisBuilders struct {
 	suites     func(*analysis.Pass) []*model.Suite
 	facts      func(*analysis.Pass) *calls.Facts
 	localCalls func(*analysis.Pass) calls.Local
-	runs       func(*analysis.Pass, *calls.Facts) []*model.Run
+	runs       func(*analysis.Pass, *calls.Facts, func() []*model.Suite) []*model.Run
 }
 
 func defaultBuilders() analysisBuilders {
-	return analysisBuilders{discoverSuites, calls.Collect, calls.IndexLocal, discoverRunsWithFacts}
+	return analysisBuilders{
+		suites:     discovery.Suites,
+		facts:      calls.Collect,
+		localCalls: calls.IndexLocal,
+		runs:       discovery.Runs,
+	}
 }
 
 func newAnalysisContext(p *analysis.Pass, build analysisBuilders) *analysisContext {
@@ -58,26 +63,7 @@ func (ctx *analysisContext) localCalls() calls.Local {
 
 func (ctx *analysisContext) runs() []*model.Run {
 	ctx.runsOnce.Do(func() {
-		ctx.runList = ctx.build.runs(ctx.pass, ctx.facts())
-		if len(ctx.runList) > 0 {
-			linkRuns(ctx.runList, ctx.suites())
-		}
+		ctx.runList = ctx.build.runs(ctx.pass, ctx.facts(), ctx.suites)
 	})
 	return ctx.runList
-}
-
-func linkRuns(runs []*model.Run, suites []*model.Suite) {
-	models := make(map[types.Type]*model.Suite, len(suites))
-	for _, suite := range suites {
-		models[suite.Type] = suite
-	}
-	for _, call := range runs {
-		if call.SuiteType != nil {
-			t := types.Unalias(call.SuiteType)
-			if ptr, ok := t.(*types.Pointer); ok {
-				t = types.Unalias(ptr.Elem())
-			}
-			call.Suite = models[t]
-		}
-	}
 }

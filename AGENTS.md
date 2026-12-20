@@ -4,7 +4,9 @@ These instructions apply to the entire repository.
 
 ## Structure
 
-- `analyzer/discovery.go` — discovers Testo suites and builds the model used by rules.
+- `internal/discovery/` — discovers Testo suites and links runs to local suite models.
+- `internal/model/` — suite and run types and shared Testo semantics.
+- `internal/calls/` — call facts, local function bodies, paths and bindings.
 - `analyzer/rule_*.go` and `analyzer/rules.go` — rules and their registration.
 - `analyzer/testdata/src/` — fixtures for end-to-end analyzer tests.
 - `analyzer/analyzer_test.go` — runs fixtures through `analysistest.Run`.

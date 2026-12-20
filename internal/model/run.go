@@ -16,7 +16,7 @@ const (
 // Run retains source expressions and the suite's static argument type.
 // SuiteType may be nil when type information is incomplete.
 type Run struct {
-	// Suite is linked to an exact local non-generic suite by the rule pipeline.
+	// Suite is the matching local non-generic suite, or nil if none was found.
 	Suite     *Suite
 	Kind      RunKind
 	Call      *ast.CallExpr
