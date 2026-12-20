@@ -6,65 +6,68 @@ import (
 	"go/types"
 
 	"golang.org/x/tools/go/analysis"
+
+	"github.com/nashabanov/testolint/internal/calls"
+	"github.com/nashabanov/testolint/internal/model"
 )
 
 // A fresh zero-initialized suite and default BeforeAll establish the field's
 // initial state without guessing about constructors or previous executions.
-func checkProviderBeforeEachDependency(p *analysis.Pass, call *runCall) {
-	suite := call.model
-	if suite == nil || !standardTestoT(suite.tType) || len(call.call.Args) != 2 || len(suite.cases) != 1 || !validParallelProviders(suite) {
+func checkProviderBeforeEachDependency(p *analysis.Pass, call *model.Run) {
+	suite := call.Suite
+	if suite == nil || !model.StandardTestoT(suite.TType) || len(call.Call.Args) != 2 || len(suite.Cases) != 1 || !validParallelProviders(suite) {
 		return
 	}
-	address, ok := ast.Unparen(call.suiteExpr).(*ast.UnaryExpr)
+	address, ok := ast.Unparen(call.SuiteExpr).(*ast.UnaryExpr)
 	if !ok || address.Op != token.AND {
 		return
 	}
 	literal, ok := ast.Unparen(address.X).(*ast.CompositeLit)
-	if !ok || len(literal.Elts) != 0 || !types.Identical(p.TypesInfo.TypeOf(literal), suite.typ) {
+	if !ok || len(literal.Elts) != 0 || !types.Identical(p.TypesInfo.TypeOf(literal), suite.Type) {
 		return
 	}
-	var before *method
-	for _, hook := range suite.hooks {
-		sig := hook.fn.Type().(*types.Signature)
-		if !validParallelSignature(sig, suite.tType, hook.fn.Name()) {
+	var before *model.Method
+	for _, hook := range suite.Hooks {
+		sig := hook.Func.Type().(*types.Signature)
+		if !model.ValidParallelSignature(sig, suite.TType, hook.Func.Name()) {
 			return
 		}
-		switch hook.fn.Name() {
+		switch hook.Func.Name() {
 		case "BeforeAll":
-			if !isTestoSuiteType(sig.Recv().Type()) || !zeroSafeHookPath(suite, hook.fn.Name()) {
+			if !model.IsTestoSuiteType(sig.Recv().Type()) || !zeroSafeHookPath(suite, hook.Func.Name()) {
 				return
 			}
 		case "BeforeEach":
 			before = hook
 		}
 	}
-	if before == nil || !directPointerMethod(before, suite) || len(before.decl.Body.List) != 1 {
+	if before == nil || !directPointerMethod(before, suite) || len(before.Decl.Body.List) != 1 {
 		return
 	}
-	assignment, ok := before.decl.Body.List[0].(*ast.AssignStmt)
+	assignment, ok := before.Decl.Body.List[0].(*ast.AssignStmt)
 	if !ok || assignment.Tok != token.ASSIGN || len(assignment.Lhs) != 1 || len(assignment.Rhs) != 1 {
 		return
 	}
 	field := receiverPointerField(p.TypesInfo, assignment.Lhs[0], before)
 	allocation, ok := ast.Unparen(assignment.Rhs[0]).(*ast.CallExpr)
-	if field == nil || !ok || len(allocation.Args) != 1 || !sameObject(p.TypesInfo, allocation.Fun, types.Universe.Lookup("new")) {
+	if field == nil || !ok || len(allocation.Args) != 1 || !calls.SameObject(p.TypesInfo, allocation.Fun, types.Universe.Lookup("new")) {
 		return
 	}
-	used := make(map[*method]bool)
-	for _, test := range suite.tests {
-		if !validParallelSignature(test.fn().Type().(*types.Signature), suite.tType, test.fn().Name()) || !validParallelParameters(suite, test) {
+	used := make(map[*model.Method]bool)
+	for _, test := range suite.Tests {
+		if !model.ValidParallelSignature(test.Func().Type().(*types.Signature), suite.TType, test.Func().Name()) || !validParallelParameters(suite, test) {
 			return
 		}
-		for _, param := range test.params {
-			used[suite.casesByName[param.name]] = true
+		for _, param := range test.Params {
+			used[suite.CasesByName[param.Name]] = true
 		}
 	}
 	// Follow declaration/method-set order; map iteration must not order reports.
-	for _, provider := range suite.cases {
-		if !used[provider] || !directPointerMethod(provider, suite) || len(provider.decl.Body.List) != 1 {
+	for _, provider := range suite.Cases {
+		if !used[provider] || !directPointerMethod(provider, suite) || len(provider.Decl.Body.List) != 1 {
 			continue
 		}
-		ret, ok := provider.decl.Body.List[0].(*ast.ReturnStmt)
+		ret, ok := provider.Decl.Body.List[0].(*ast.ReturnStmt)
 		if !ok || len(ret.Results) != 1 {
 			continue
 		}
@@ -82,12 +85,12 @@ func checkProviderBeforeEachDependency(p *analysis.Pass, call *runCall) {
 
 // Invoking an inherited value hook through a nil embedded pointer can panic
 // before collection. A fresh literal establishes only value embedding paths.
-func zeroSafeHookPath(suite *suite, name string) bool {
-	selection := suite.methodSet.Lookup(nil, name)
+func zeroSafeHookPath(suite *model.Suite, name string) bool {
+	selection := suite.MethodSet.Lookup(nil, name)
 	if selection == nil {
 		return false
 	}
-	t := types.Type(suite.typ)
+	t := types.Type(suite.Type)
 	path := selection.Index()
 	for _, index := range path[:len(path)-1] {
 		st, ok := t.Underlying().(*types.Struct)
@@ -102,18 +105,18 @@ func zeroSafeHookPath(suite *suite, name string) bool {
 	return true
 }
 
-func directPointerMethod(method *method, suite *suite) bool {
-	if method.decl == nil || method.decl.Body == nil {
+func directPointerMethod(method *model.Method, suite *model.Suite) bool {
+	if method.Decl == nil || method.Decl.Body == nil {
 		return false
 	}
-	sig := method.fn.Type().(*types.Signature)
+	sig := method.Func.Type().(*types.Signature)
 	ptr, ok := types.Unalias(sig.Recv().Type()).(*types.Pointer)
-	return ok && types.Identical(types.Unalias(ptr.Elem()), suite.typ)
+	return ok && types.Identical(types.Unalias(ptr.Elem()), suite.Type)
 }
 
-func receiverPointerField(info *types.Info, expr ast.Expr, method *method) *types.Var {
+func receiverPointerField(info *types.Info, expr ast.Expr, method *model.Method) *types.Var {
 	sel, ok := ast.Unparen(expr).(*ast.SelectorExpr)
-	if !ok || !sameObject(info, sel.X, method.fn.Type().(*types.Signature).Recv()) {
+	if !ok || !calls.SameObject(info, sel.X, method.Func.Type().(*types.Signature).Recv()) {
 		return nil
 	}
 	selection := info.Selections[sel]

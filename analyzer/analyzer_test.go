@@ -8,6 +8,8 @@ import (
 
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/analysistest"
+
+	"github.com/nashabanov/testolint/internal/model"
 )
 
 func TestAnalyzer(t *testing.T) {
@@ -143,10 +145,10 @@ func TestAnalyzer(t *testing.T) {
 					Doc:  "check discovered suite models and ordinary diagnostics",
 					Run: func(p *analysis.Pass) (any, error) {
 						for _, suite := range discoverSuites(p) {
-							if suite.tType == nil || suite.methodSet == nil || suite.casesByName == nil {
-								t.Errorf("incomplete model for %s", suite.typ.Obj().Name())
+							if suite.TType == nil || suite.MethodSet == nil || suite.CasesByName == nil {
+								t.Errorf("incomplete model for %s", suite.Type.Obj().Name())
 							}
-							p.Reportf(suite.typ.Obj().Pos(), "TESTO_DISCOVERY: suite %s", suite.typ.Obj().Name())
+							p.Reportf(suite.Type.Obj().Pos(), "TESTO_DISCOVERY: suite %s", suite.Type.Obj().Name())
 						}
 						return run(p)
 					},
@@ -158,14 +160,14 @@ func TestAnalyzer(t *testing.T) {
 					Doc:  "check discovered run models and ordinary diagnostics",
 					Run: func(p *analysis.Pass) (any, error) {
 						for _, call := range discoverRuns(p) {
-							if call.suiteType == nil || call.suiteExpr != call.call.Args[1] {
+							if call.SuiteType == nil || call.SuiteExpr != call.Call.Args[1] {
 								t.Fatal("incomplete run model")
 							}
 							name := "RunSuite"
-							if call.kind == runSubSuite {
+							if call.Kind == model.RunSubSuite {
 								name = "RunSubSuite"
 							}
-							p.Reportf(call.suiteExpr.Pos(), "TESTO_RUN_DISCOVERY: %s %s", name, call.suiteType)
+							p.Reportf(call.SuiteExpr.Pos(), "TESTO_RUN_DISCOVERY: %s %s", name, call.SuiteType)
 						}
 						return run(p)
 					},
@@ -176,24 +178,24 @@ func TestAnalyzer(t *testing.T) {
 					Name: "runpipelinetest",
 					Doc:  "check suite and run rules together",
 					Run: func(p *analysis.Pass) (any, error) {
-						reportRun := func(p *analysis.Pass, call *runCall) {
-							p.Reportf(call.suiteExpr.Pos(), "TESTO_RUN_PIPELINE: run")
+						reportRun := func(p *analysis.Pass, call *model.Run) {
+							p.Reportf(call.SuiteExpr.Pos(), "TESTO_RUN_PIPELINE: run")
 							// The same diagnostic is also emitted by a suite rule.
-							if named, ok := call.suiteType.(*types.Named); ok && named.Obj().Name() == "Empty" {
+							if named, ok := call.SuiteType.(*types.Named); ok && named.Obj().Name() == "Empty" {
 								reportf(p, "TESTO011", named.Obj().Pos(), "suite %q contains no tests", "Empty")
 							}
 						}
-						reportOther := func(p *analysis.Pass, call *runCall) {
-							p.Reportf(call.suiteExpr.Pos(), "TESTO_RUN_PIPELINE: other")
+						reportOther := func(p *analysis.Pass, call *model.Run) {
+							p.Reportf(call.SuiteExpr.Pos(), "TESTO_RUN_PIPELINE: other")
 						}
-						reportBeforeParallel := func(p *analysis.Pass, suite *suite) {
-							if suite.typ.Obj().Name() == "Parallel" {
-								p.Reportf(suite.typ.Obj().Pos(), "TESTO_RUN_PIPELINE: before parallel")
+						reportBeforeParallel := func(p *analysis.Pass, suite *model.Suite) {
+							if suite.Type.Obj().Name() == "Parallel" {
+								p.Reportf(suite.Type.Obj().Pos(), "TESTO_RUN_PIPELINE: before parallel")
 							}
 						}
-						reportAfterParallel := func(p *analysis.Pass, suite *suite) {
-							if suite.typ.Obj().Name() == "Parallel" {
-								p.Reportf(suite.typ.Obj().Pos(), "TESTO_RUN_PIPELINE: after parallel")
+						reportAfterParallel := func(p *analysis.Pass, suite *model.Suite) {
+							if suite.Type.Obj().Name() == "Parallel" {
+								p.Reportf(suite.Type.Obj().Pos(), "TESTO_RUN_PIPELINE: after parallel")
 							}
 						}
 						selected := make(map[ruleID]bool)

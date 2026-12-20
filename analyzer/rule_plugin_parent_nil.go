@@ -4,9 +4,12 @@ import (
 	"go/ast"
 	"go/token"
 	"go/types"
+
+	"github.com/nashabanov/testolint/internal/calls"
+	"github.com/nashabanov/testolint/internal/model"
 )
 
-const pluginImportPath = testoImportPath + "/testoplugin"
+const pluginImportPath = model.TestoImportPath + "/testoplugin"
 
 // Only inspect locally declared plugin methods reached by a concrete, valid
 // construction graph. Explicit method references may supply a genuine nil
@@ -14,7 +17,7 @@ const pluginImportPath = testoImportPath + "/testoplugin"
 func checkPluginParentNil(ctx *analysisContext) {
 	p, facts := ctx.pass, ctx.facts()
 	methods := make(map[*types.Func]bool)
-	for _, call := range facts.calls {
+	for _, call := range facts.Calls() {
 		root := constructionRoot(p.TypesInfo, facts, call)
 		if root == nil {
 			continue
@@ -43,7 +46,7 @@ func checkPluginParentNil(ctx *analysisContext) {
 			}
 			sig := functionObject(p.TypesInfo, fn).Type().(*types.Signature)
 			parent := sig.Params().At(0)
-			if facts.invalid[parent] {
+			if facts.Invalid(parent) {
 				continue
 			}
 			// A direct if condition gives the comparison a control-flow role.
@@ -61,10 +64,10 @@ func checkPluginParentNil(ctx *analysisContext) {
 					return true
 				}
 				isNil := func(expr ast.Expr) bool {
-					return sameObject(p.TypesInfo, expr, types.Universe.Lookup("nil"))
+					return calls.SameObject(p.TypesInfo, expr, types.Universe.Lookup("nil"))
 				}
-				if (sameObject(p.TypesInfo, comparison.X, parent) && isNil(comparison.Y)) ||
-					(sameObject(p.TypesInfo, comparison.Y, parent) && isNil(comparison.X)) {
+				if (calls.SameObject(p.TypesInfo, comparison.X, parent) && isNil(comparison.Y)) ||
+					(calls.SameObject(p.TypesInfo, comparison.Y, parent) && isNil(comparison.X)) {
 					reportf(p, "TESTO024", comparison.Pos(),
 						"Plugin parent interface cannot identify the root with nil; compare the asserted concrete pointer with nil")
 				}
@@ -105,7 +108,7 @@ func wiredPluginMethods(t, root types.Type, pkg *types.Package, seen map[types.T
 	if ptr, ok := t.Underlying().(*types.Pointer); ok {
 		return wiredPluginMethods(ptr.Elem(), root, pkg, seen, found)
 	}
-	if named, ok := t.(*types.Named); ok && named.Obj().Pkg() != nil && named.Obj().Pkg().Path() == testoImportPath && named.Obj().Name() == "T" {
+	if named, ok := t.(*types.Named); ok && named.Obj().Pkg() != nil && named.Obj().Pkg().Path() == model.TestoImportPath && named.Obj().Name() == "T" {
 		return true
 	}
 	st, ok := t.Underlying().(*types.Struct)

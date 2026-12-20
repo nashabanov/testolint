@@ -2,32 +2,34 @@ package analyzer
 
 import (
 	"golang.org/x/tools/go/analysis"
+
+	"github.com/nashabanov/testolint/internal/model"
 )
 
-func checkMalformedTestName(p *analysis.Pass, suite *suite) {
-	for _, test := range suite.tests {
-		name := test.fn().Name()
+func checkMalformedTestName(p *analysis.Pass, suite *model.Suite) {
+	for _, test := range suite.Tests {
+		name := test.Func().Name()
 
-		if isValidPrefixedName(name, "Test") {
+		if model.IsValidPrefixedName(name, "Test") {
 			continue
 		}
 
-		reportf(p, "TESTO007", test.method.pos(suite),
+		reportf(p, "TESTO007", test.Method.Pos(suite),
 			"malformed test name %q: suffix must be empty or start with a non-lowercase rune",
 			name,
 		)
 	}
 }
 
-func checkMalformedCasesName(p *analysis.Pass, suite *suite) {
-	for _, provider := range suite.cases {
-		name := provider.fn.Name()
+func checkMalformedCasesName(p *analysis.Pass, suite *model.Suite) {
+	for _, provider := range suite.Cases {
+		name := provider.Func.Name()
 
-		if isValidPrefixedName(name, "Cases") {
+		if model.IsValidPrefixedName(name, "Cases") {
 			continue
 		}
 
-		reportf(p, "TESTO008", provider.pos(suite),
+		reportf(p, "TESTO008", provider.Pos(suite),
 			"malformed cases provider name %q: suffix must be empty or start with a non-lowercase rune",
 			name,
 		)

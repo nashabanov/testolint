@@ -6,48 +6,51 @@ import (
 	"go/types"
 
 	"golang.org/x/tools/go/analysis"
+
+	"github.com/nashabanov/testolint/internal/calls"
+	"github.com/nashabanov/testolint/internal/model"
 )
 
 // checkPrematureTeardown deliberately starts with a concrete resource contract:
 // os.File.Close makes subsequent Read, Write and Stat fail. A single regular
 // test, default surrounding hooks and complete tiny bodies establish identity
 // and ordering without assuming what arbitrary Close methods or helpers do.
-func checkPrematureTeardown(p *analysis.Pass, suite *suite) {
-	if !standardTestoT(suite.tType) || len(suite.tests) != 1 || len(suite.cases) != 0 {
+func checkPrematureTeardown(p *analysis.Pass, suite *model.Suite) {
+	if !model.StandardTestoT(suite.TType) || len(suite.Tests) != 1 || len(suite.Cases) != 0 {
 		return
 	}
-	var after *method
-	for _, hook := range suite.hooks {
-		if !validParallelSignature(hook.fn.Type().(*types.Signature), suite.tType, hook.fn.Name()) {
+	var after *model.Method
+	for _, hook := range suite.Hooks {
+		if !model.ValidParallelSignature(hook.Func.Type().(*types.Signature), suite.TType, hook.Func.Name()) {
 			return
 		}
-		if hook.fn.Name() == "AfterEach" {
+		if hook.Func.Name() == "AfterEach" {
 			after = hook
-		} else if hook.fn.Pkg().Path() != testoImportPath {
+		} else if hook.Func.Pkg().Path() != model.TestoImportPath {
 			return
 		}
 	}
-	test := suite.tests[0].method
-	if after == nil || !isValidPrefixedName(test.fn.Name(), "Test") ||
+	test := suite.Tests[0].Method
+	if after == nil || !model.IsValidPrefixedName(test.Func.Name(), "Test") ||
 		!teardownMethod(suite, test) || !teardownMethod(suite, after) {
 		return
 	}
-	closeCall := discardedCall(after.decl.Body.List[0])
+	closeCall := discardedCall(after.Decl.Body.List[0])
 	field := fileOperationField(p.TypesInfo, closeCall, after, "Close")
 	if field == nil || len(closeCall.Args) != 0 {
 		return
 	}
-	run := discardedCall(test.decl.Body.List[0])
+	run := discardedCall(test.Decl.Body.List[0])
 	if run == nil || len(run.Args) != 3 || run.Ellipsis.IsValid() {
 		return
 	}
 	// Resolve only the direct generic Testo function, not local function values.
-	fn := (&callFacts{}).function(p.TypesInfo, run.Fun)
-	if fn == nil || fn.Pkg() == nil || fn.Pkg().Path() != testoImportPath || fn.Name() != "Run" ||
+	fn := (&calls.Facts{}).Function(p.TypesInfo, run.Fun)
+	if fn == nil || fn.Pkg() == nil || fn.Pkg().Path() != model.TestoImportPath || fn.Name() != "Run" ||
 		fn.Type().(*types.Signature).Recv() != nil {
 		return
 	}
-	if !sameObject(p.TypesInfo, run.Args[0], test.fn.Type().(*types.Signature).Params().At(0)) ||
+	if !calls.SameObject(p.TypesInfo, run.Args[0], test.Func.Type().(*types.Signature).Params().At(0)) ||
 		p.TypesInfo.Types[run.Args[1]].Value == nil {
 		return
 	}
@@ -56,7 +59,7 @@ func checkPrematureTeardown(p *analysis.Pass, suite *suite) {
 		return
 	}
 	childSig, ok := p.TypesInfo.TypeOf(child).(*types.Signature)
-	if !ok || childSig.Params().Len() != 1 || !standardTestoT(childSig.Params().At(0).Type()) {
+	if !ok || childSig.Params().Len() != 1 || !model.StandardTestoT(childSig.Params().At(0).Type()) {
 		return
 	}
 	parallel := discardedCall(child.Body.List[0])
@@ -64,12 +67,12 @@ func checkPrematureTeardown(p *analysis.Pass, suite *suite) {
 		return
 	}
 	sel, ok := ast.Unparen(parallel.Fun).(*ast.SelectorExpr)
-	if !ok || !sameObject(p.TypesInfo, sel.X, childSig.Params().At(0)) {
+	if !ok || !calls.SameObject(p.TypesInfo, sel.X, childSig.Params().At(0)) {
 		return
 	}
 	selection := p.TypesInfo.Selections[sel]
 	if selection == nil || selection.Kind() != types.MethodVal || selection.Obj().Pkg() == nil ||
-		selection.Obj().Pkg().Path() != testoImportPath || selection.Obj().Name() != "Parallel" {
+		selection.Obj().Pkg().Path() != model.TestoImportPath || selection.Obj().Name() != "Parallel" {
 		return
 	}
 	use := discardedCall(child.Body.List[1])
@@ -86,19 +89,19 @@ func checkPrematureTeardown(p *analysis.Pass, suite *suite) {
 		"AfterEach closes file %q before its parallel subtest uses it; close the file in Cleanup", field.Name())
 }
 
-func teardownMethod(suite *suite, method *method) bool {
-	if method.decl == nil || method.decl.Body == nil || len(method.decl.Body.List) != 1 {
+func teardownMethod(suite *model.Suite, method *model.Method) bool {
+	if method.Decl == nil || method.Decl.Body == nil || len(method.Decl.Body.List) != 1 {
 		return false
 	}
-	sig := method.fn.Type().(*types.Signature)
-	if sig.Recv() == nil || sig.Params().Len() != 1 || !validParallelSignature(sig, suite.tType, method.fn.Name()) {
+	sig := method.Func.Type().(*types.Signature)
+	if sig.Recv() == nil || sig.Params().Len() != 1 || !model.ValidParallelSignature(sig, suite.TType, method.Func.Name()) {
 		return false
 	}
 	receiver := sig.Recv().Type()
 	if ptr, ok := types.Unalias(receiver).(*types.Pointer); ok {
 		receiver = ptr.Elem()
 	}
-	return types.Identical(receiver, suite.typ)
+	return types.Identical(receiver, suite.Type)
 }
 
 // Only synchronous calls whose results are discarded have no intervening flow
@@ -126,7 +129,7 @@ func discardedCall(stmt ast.Stmt) *ast.CallExpr {
 	return call
 }
 
-func fileOperationField(info *types.Info, call *ast.CallExpr, method *method, names ...string) *types.Var {
+func fileOperationField(info *types.Info, call *ast.CallExpr, method *model.Method, names ...string) *types.Var {
 	if call == nil {
 		return nil
 	}
@@ -150,7 +153,7 @@ func fileOperationField(info *types.Info, call *ast.CallExpr, method *method, na
 		return nil
 	}
 	field, ok := ast.Unparen(sel.X).(*ast.SelectorExpr)
-	if !ok || !sameObject(info, field.X, method.fn.Type().(*types.Signature).Recv()) {
+	if !ok || !calls.SameObject(info, field.X, method.Func.Type().(*types.Signature).Recv()) {
 		return nil
 	}
 	fs := info.Selections[field]

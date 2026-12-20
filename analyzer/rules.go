@@ -1,10 +1,14 @@
 package analyzer
 
-import "golang.org/x/tools/go/analysis"
+import (
+	"golang.org/x/tools/go/analysis"
 
-type suiteRule func(*analysis.Pass, *suite)
+	"github.com/nashabanov/testolint/internal/model"
+)
 
-type runRule func(*analysis.Pass, *runCall)
+type suiteRule func(*analysis.Pass, *model.Suite)
+
+type runRule func(*analysis.Pass, *model.Run)
 
 // packageRule checks package-wide calls and may reuse discovered suites.
 type packageRule func(*analysisContext)

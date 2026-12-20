@@ -5,38 +5,40 @@ import (
 	"go/types"
 
 	"golang.org/x/tools/go/analysis"
+
+	"github.com/nashabanov/testolint/internal/model"
 )
 
-func checkCaseTypeMismatch(p *analysis.Pass, suite *suite) {
-	for _, test := range suite.tests {
-		if !test.validParams(suite) {
+func checkCaseTypeMismatch(p *analysis.Pass, suite *model.Suite) {
+	for _, test := range suite.Tests {
+		if !test.ValidParams(suite) {
 			continue
 		}
-		for _, param := range test.params {
-			if !ast.IsExported(param.name) {
+		for _, param := range test.Params {
+			if !ast.IsExported(param.Name) {
 				continue // Not settable by Testo; reported by TESTO009.
 			}
 
-			provider := suite.casesByName[param.name]
+			provider := suite.CasesByName[param.Name]
 			if provider == nil {
 				continue // TESTO003
 			}
 
-			slice, _ := casesSignature(provider.fn.Type())
+			slice, _ := model.CasesSignature(provider.Func.Type())
 			if slice == nil {
 				continue // TESTO005
 			}
 
-			if types.AssignableTo(slice.Elem(), param.typ) {
+			if types.AssignableTo(slice.Elem(), param.Type) {
 				continue
 			}
 
-			reportf(p, "TESTO004", provider.pos(suite),
+			reportf(p, "TESTO004", provider.Pos(suite),
 				"Cases%s provides %s, but parameter %q expects %s",
-				param.name,
+				param.Name,
 				slice.Elem(),
-				param.name,
-				param.typ,
+				param.Name,
+				param.Type,
 			)
 		}
 	}

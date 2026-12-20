@@ -6,6 +6,8 @@ import (
 	"sort"
 
 	"golang.org/x/tools/go/analysis"
+
+	"github.com/nashabanov/testolint/internal/model"
 )
 
 type parallelEventKind uint8
@@ -48,51 +50,51 @@ type parallelModel struct {
 	sharedReads []sharedFieldRead
 }
 
-func buildParallelModel(p *analysis.Pass, suite *suite) *parallelModel {
-	if !standardTestoT(suite.tType) || !validParallelProviders(suite) {
+func buildParallelModel(p *analysis.Pass, suite *model.Suite) *parallelModel {
+	if !model.StandardTestoT(suite.TType) || !validParallelProviders(suite) {
 		return nil
 	}
 	hooks, ok := parseParallelHooks(p, suite)
 	if !ok {
 		return nil
 	}
-	model := &parallelModel{}
-	tests := append([]*test(nil), suite.tests...)
+	result := &parallelModel{}
+	tests := append([]*model.Test(nil), suite.Tests...)
 	// Testo Collect appends regular methods first, then parameterized methods.
 	sort.SliceStable(tests, func(i, j int) bool {
-		a, b := tests[i].fn().Type().(*types.Signature).Params().Len(), tests[j].fn().Type().(*types.Signature).Params().Len()
+		a, b := tests[i].Func().Type().(*types.Signature).Params().Len(), tests[j].Func().Type().(*types.Signature).Params().Len()
 		if a != b {
 			return a < b
 		}
-		return tests[i].fn().Name() < tests[j].fn().Name()
+		return tests[i].Func().Name() < tests[j].Func().Name()
 	})
-	sizes := make(map[*method]int)
-	for _, provider := range suite.cases {
+	sizes := make(map[*model.Method]int)
+	for _, provider := range suite.Cases {
 		sizes[provider] = constantProviderSize(p, provider)
 	}
 	for _, test := range tests {
-		if !validParallelSignature(test.fn().Type().(*types.Signature), suite.tType, test.fn().Name()) || !isValidPrefixedName(test.fn().Name(), "Test") || !validParallelParameters(suite, test) {
+		if !model.ValidParallelSignature(test.Func().Type().(*types.Signature), suite.TType, test.Func().Name()) || !model.IsValidPrefixedName(test.Func().Name(), "Test") || !validParallelParameters(suite, test) {
 			return nil
 		}
-		body := parallelBodyFacts(p, suite, test.method)
+		body := parallelBodyFacts(p, suite, test.Method)
 		path := newParallelPath(hooks["BeforeEach"], body, hooks["AfterEach"])
 		path.executions = testExecutionCount(suite, test, sizes)
-		model.paths = append(model.paths, path)
+		result.paths = append(result.paths, path)
 	}
-	model.sharedReads = findSharedFieldReads(model.paths)
-	return model
+	result.sharedReads = findSharedFieldReads(result.paths)
+	return result
 }
 
-func parseParallelHooks(p *analysis.Pass, suite *suite) (map[string]parallelBody, bool) {
+func parseParallelHooks(p *analysis.Pass, suite *model.Suite) (map[string]parallelBody, bool) {
 	hooks := make(map[string]parallelBody)
-	for _, method := range suite.hooks {
-		if !validParallelSignature(method.fn.Type().(*types.Signature), suite.tType, method.fn.Name()) {
+	for _, method := range suite.Hooks {
+		if !model.ValidParallelSignature(method.Func.Type().(*types.Signature), suite.TType, method.Func.Name()) {
 			return nil, false
 		}
-		if method.fn.Name() == "BeforeAll" || method.fn.Name() == "AfterAll" {
+		if method.Func.Name() == "BeforeAll" || method.Func.Name() == "AfterAll" {
 			continue
 		}
-		hooks[method.fn.Name()] = parallelBodyFacts(p, suite, method)
+		hooks[method.Func.Name()] = parallelBodyFacts(p, suite, method)
 	}
 	return hooks, true
 }

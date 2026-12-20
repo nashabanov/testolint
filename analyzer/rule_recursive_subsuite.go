@@ -7,18 +7,20 @@ import (
 	"strings"
 
 	"golang.org/x/tools/go/analysis"
+
+	"github.com/nashabanov/testolint/internal/model"
 )
 
-func checkRecursiveSubSuite(p *analysis.Pass, call *runCall) {
-	if call.kind != runSubSuite || call.suiteType == nil || p.TypesInfo == nil || len(call.call.Args) != 2 {
+func checkRecursiveSubSuite(p *analysis.Pass, call *model.Run) {
+	if call.Kind != model.RunSubSuite || call.SuiteType == nil || p.TypesInfo == nil || len(call.Call.Args) != 2 {
 		return
 	}
-	decl := call.enclosingFunc
+	decl := call.EnclosingFunc
 	if decl == nil || decl.Recv == nil || decl.Body == nil || len(decl.Body.List) != 1 {
 		return
 	}
 	stmt, ok := decl.Body.List[0].(*ast.ExprStmt)
-	if !ok || ast.Unparen(stmt.X) != call.call {
+	if !ok || ast.Unparen(stmt.X) != call.Call {
 		return
 	}
 	fn, ok := p.TypesInfo.ObjectOf(decl.Name).(*types.Func)
@@ -29,17 +31,17 @@ func checkRecursiveSubSuite(p *analysis.Pass, call *runCall) {
 	if !ok || sig.Recv() == nil || sig.Params().Len() != 1 || sig.Results().Len() != 0 || sig.Variadic() {
 		return
 	}
-	if fn.Name() != "BeforeAll" && !isValidPrefixedName(fn.Name(), "Test") {
+	if fn.Name() != "BeforeAll" && !model.IsValidPrefixedName(fn.Name(), "Test") {
 		return
 	}
 
 	// The parent must be this method's Testo parameter. A receiver or parent
 	// obtained from a function, field, or local alias needs additional reasoning.
-	parent, ok := ast.Unparen(call.call.Args[0]).(*ast.Ident)
+	parent, ok := ast.Unparen(call.Call.Args[0]).(*ast.Ident)
 	if !ok || p.TypesInfo.ObjectOf(parent) != sig.Params().At(0) {
 		return
 	}
-	receiver := ast.Unparen(call.suiteExpr)
+	receiver := ast.Unparen(call.SuiteExpr)
 	if unary, ok := receiver.(*ast.UnaryExpr); ok && (unary.Op == token.AND || unary.Op == token.MUL) {
 		receiver = ast.Unparen(unary.X)
 	}
@@ -50,7 +52,7 @@ func checkRecursiveSubSuite(p *analysis.Pass, call *runCall) {
 
 	// Use the argument's actual method set, not the pointer method set used by
 	// suite-level rules. Passing a value can remove the current pointer method.
-	methodSet := types.NewMethodSet(call.suiteType)
+	methodSet := types.NewMethodSet(call.SuiteType)
 	selected := methodSet.Lookup(p.Pkg, fn.Name())
 	if selected == nil {
 		return
@@ -59,14 +61,14 @@ func checkRecursiveSubSuite(p *analysis.Pass, call *runCall) {
 	if !ok || target.Origin() != fn.Origin() {
 		return
 	}
-	tType := testoTType(methodSet)
+	tType := model.TestoTType(methodSet)
 	if tType == nil || !types.Identical(sig.Params().At(0).Type(), tType) {
 		return
 	}
 	if !directRecurrenceSuite(methodSet, fn, tType) {
 		return
 	}
-	reportf(p, "TESTO013", call.call.Pos(),
+	reportf(p, "TESTO013", call.Call.Pos(),
 		"recursive RunSubSuite invocation")
 }
 
@@ -89,7 +91,7 @@ func directRecurrenceSuite(methodSet *types.MethodSet, current *types.Func, tTyp
 			continue
 		}
 		sig, ok := fn.Type().(*types.Signature)
-		if !isValidPrefixedName(name, "Test") || !ok || sig.Variadic() || sig.Params().Len() != 1 || sig.Results().Len() != 0 || !types.Identical(sig.Params().At(0).Type(), tType) {
+		if !model.IsValidPrefixedName(name, "Test") || !ok || sig.Variadic() || sig.Params().Len() != 1 || sig.Results().Len() != 0 || !types.Identical(sig.Params().At(0).Type(), tType) {
 			return false
 		}
 		tests++
@@ -109,11 +111,11 @@ func directRecurrenceSuite(methodSet *types.MethodSet, current *types.Func, tTyp
 			return false
 		}
 		fn, ok := selection.Obj().(*types.Func)
-		if !ok || fn.Pkg() == nil || fn.Pkg().Path() != testoImportPath {
+		if !ok || fn.Pkg() == nil || fn.Pkg().Path() != model.TestoImportPath {
 			return false
 		}
 		sig, ok := fn.Type().(*types.Signature)
-		if !ok || sig.Recv() == nil || !isTestoSuiteType(sig.Recv().Type()) {
+		if !ok || sig.Recv() == nil || !model.IsTestoSuiteType(sig.Recv().Type()) {
 			return false
 		}
 	}

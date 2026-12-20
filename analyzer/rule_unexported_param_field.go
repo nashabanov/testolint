@@ -4,25 +4,27 @@ import (
 	"go/ast"
 
 	"golang.org/x/tools/go/analysis"
+
+	"github.com/nashabanov/testolint/internal/model"
 )
 
-func checkUnexportedParamField(p *analysis.Pass, suite *suite) {
-	for _, test := range suite.tests {
-		if !test.validParams(suite) {
+func checkUnexportedParamField(p *analysis.Pass, suite *model.Suite) {
+	for _, test := range suite.Tests {
+		if !test.ValidParams(suite) {
 			continue
 		}
-		for _, param := range test.params {
-			if ast.IsExported(param.name) {
+		for _, param := range test.Params {
+			if ast.IsExported(param.Name) {
 				continue
 			}
 
-			pos := param.pos
+			pos := param.Pos
 			if !pos.IsValid() {
-				pos = test.method.pos(suite)
+				pos = test.Method.Pos(suite)
 			}
 			reportf(p, "TESTO009", pos,
 				"parameter field %q must be exported",
-				param.name,
+				param.Name,
 			)
 		}
 	}

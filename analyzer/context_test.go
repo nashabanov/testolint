@@ -5,6 +5,9 @@ import (
 
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/analysistest"
+
+	"github.com/nashabanov/testolint/internal/calls"
+	"github.com/nashabanov/testolint/internal/model"
 )
 
 type buildCounts struct{ suites, facts, local, runs int }
@@ -65,10 +68,10 @@ func TestAnalysisDependencies(t *testing.T) {
 func countBuilds(p *analysis.Pass, rules ruleSet) buildCounts {
 	var counts buildCounts
 	build := analysisBuilders{
-		suites:     func(p *analysis.Pass) []*suite { counts.suites++; return discoverSuites(p) },
-		facts:      func(p *analysis.Pass) *callFacts { counts.facts++; return collectCallFacts(p) },
-		localCalls: func(p *analysis.Pass) localCalls { counts.local++; return indexLocalCalls(p) },
-		runs: func(p *analysis.Pass, facts *callFacts) []*runCall {
+		suites:     func(p *analysis.Pass) []*model.Suite { counts.suites++; return discoverSuites(p) },
+		facts:      func(p *analysis.Pass) *calls.Facts { counts.facts++; return calls.Collect(p) },
+		localCalls: func(p *analysis.Pass) calls.Local { counts.local++; return calls.IndexLocal(p) },
+		runs: func(p *analysis.Pass, facts *calls.Facts) []*model.Run {
 			counts.runs++
 			return discoverRunsWithFacts(p, facts)
 		},

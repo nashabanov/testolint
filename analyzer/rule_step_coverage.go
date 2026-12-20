@@ -8,6 +8,9 @@ import (
 	"strings"
 
 	"golang.org/x/tools/go/analysis"
+
+	"github.com/nashabanov/testolint/internal/calls"
+	"github.com/nashabanov/testolint/internal/model"
 )
 
 // Symbol identifies either a package function or a method on a declared type.
@@ -55,13 +58,13 @@ type operation struct {
 	id      ruleID
 	covered bool
 	nested  *types.Func
-	path    callPath
+	path    calls.Path
 }
 
 type operationWalker struct {
 	pass           *analysis.Pass
-	facts          *callFacts
-	bodies         localCalls
+	facts          *calls.Facts
+	bodies         calls.Local
 	kinds          map[Symbol]ruleID
 	patterns       map[Symbol]ruleID
 	operations     []operation
@@ -74,8 +77,8 @@ type operationWalker struct {
 func stepCoverage(config StyleConfig, selected map[ruleID]bool) suiteFactory {
 	return func(ctx *analysisContext) suiteRule {
 		var walker *operationWalker
-		return func(_ *analysis.Pass, s *suite) {
-			if !allureContext(s.tType) {
+		return func(_ *analysis.Pass, s *model.Suite) {
+			if !allureContext(s.TType) {
 				return
 			}
 			if walker == nil {
@@ -108,15 +111,15 @@ func newOperationWalker(ctx *analysisContext, config StyleConfig) *operationWalk
 	return w
 }
 
-func (w *operationWalker) checkSuite(s *suite, config StyleConfig) {
+func (w *operationWalker) checkSuite(s *model.Suite, config StyleConfig) {
 	p := w.pass
-	for _, test := range s.tests {
+	for _, test := range s.Tests {
 		if !validStyleTest(s, test) {
 			continue
 		}
 		w.operations = nil
 		w.events = nil
-		w.walk(test.method.decl.Body, false, nil, 0)
+		w.walk(test.Method.Decl.Body, false, nil, 0)
 		if w.collectPhases {
 			reportPhases(p, w.events, config.Phases)
 		}
@@ -137,7 +140,7 @@ func (w *operationWalker) checkSuite(s *suite, config StyleConfig) {
 			if op.site != nil {
 				site = op.site
 				message = "wrap this helper call in a step in the test, or add the necessary steps inside the helper"
-				related = append(op.path.related(), analysis.RelatedInformation{Pos: op.call.Pos(), End: op.call.End(), Message: "uncovered operation inside helper"})
+				related = append(op.path.Related(), analysis.RelatedInformation{Pos: op.call.Pos(), End: op.call.End(), Message: "uncovered operation inside helper"})
 			}
 			key := struct {
 				pos token.Pos
@@ -214,7 +217,7 @@ func (w *operationWalker) walk(node ast.Node, covered bool, site *ast.CallExpr, 
 			for _, arg := range n.Args {
 				w.walk(arg, covered, site, depth)
 			}
-			fn := w.facts.function(w.pass.TypesInfo, n.Fun)
+			fn := w.facts.Function(w.pass.TypesInfo, n.Fun)
 			symbol := symbolOf(fn)
 			if symbol.Package == allureImportPath && symbol.Function != "" {
 				switch symbol.Function {
@@ -248,12 +251,12 @@ func (w *operationWalker) walk(node ast.Node, covered bool, site *ast.CallExpr, 
 					phase = assertPhase
 				}
 				w.event(phaseEvent{call: n, site: site, phase: phase})
-			} else if edge, ok := w.bodies.resolve(fn, n, nil); ok {
+			} else if edge, ok := w.bodies.Resolve(fn, n, nil); ok {
 				if depth == 0 {
 					w.helper(edge, covered)
 				} else if !covered {
 					// Store a call edge, never a transitive phase event.
-					w.operations = append(w.operations, operation{call: n, nested: edge.target})
+					w.operations = append(w.operations, operation{call: n, nested: edge.Target})
 				}
 			}
 			return false
@@ -270,15 +273,15 @@ type helperFacts struct {
 	events     []phaseEvent
 }
 
-func (w *operationWalker) summary(edge localEdge) helperFacts {
-	fn := edge.target
+func (w *operationWalker) summary(edge calls.Edge) helperFacts {
+	fn := edge.Target
 	facts, ok := w.helpers[fn]
 	if !ok {
 		operations, events, suppressed := w.operations, w.events, w.suppressPhases
 		w.operations = nil
 		w.events = nil
 		w.suppressPhases = false
-		w.walk(edge.body, false, nil, 1)
+		w.walk(edge.Body, false, nil, 1)
 		facts = helperFacts{w.operations, w.events}
 		w.helpers[fn] = facts
 		w.operations, w.events, w.suppressPhases = operations, events, suppressed
@@ -286,37 +289,37 @@ func (w *operationWalker) summary(edge localEdge) helperFacts {
 	return facts
 }
 
-func (w *operationWalker) helper(edge localEdge, covered bool) {
+func (w *operationWalker) helper(edge calls.Edge, covered bool) {
 	facts := w.summary(edge)
 	for _, event := range facts.events {
-		event.site = edge.site
+		event.site = edge.Site
 		w.event(event)
 	}
 	if !covered {
-		w.expandCoverage(callPath{edge}, map[*types.Func]int{})
+		w.expandCoverage(calls.Path{edge}, map[*types.Func]int{})
 	}
 }
 
 // One traversal per outer callsite. A covered path cannot mask a later
 // uncovered use. Only the first helper contributes events to TESTO030.
-func (w *operationWalker) expandCoverage(path callPath, seen map[*types.Func]int) {
+func (w *operationWalker) expandCoverage(path calls.Path, seen map[*types.Func]int) {
 	last := path[len(path)-1]
-	if depth, ok := seen[last.target]; ok && depth <= len(path) {
+	if depth, ok := seen[last.Target]; ok && depth <= len(path) {
 		return
 	}
-	seen[last.target] = len(path)
+	seen[last.Target] = len(path)
 	for _, op := range w.summary(last).operations {
 		if op.covered {
 			continue
 		}
 		if op.nested != nil {
-			if next, ok := w.bodies.resolve(op.nested, op.call, path); ok {
+			if next, ok := w.bodies.Resolve(op.nested, op.call, path); ok {
 				w.expandCoverage(append(path, next), seen)
 			}
 			continue
 		}
-		op.site = path[0].site
-		op.path = append(callPath(nil), path[1:]...)
+		op.site = path[0].Site
+		op.path = append(calls.Path(nil), path[1:]...)
 		w.operations = append(w.operations, op)
 	}
 }

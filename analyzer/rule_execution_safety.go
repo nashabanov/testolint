@@ -5,6 +5,9 @@ import (
 	"go/types"
 
 	"golang.org/x/tools/go/analysis"
+
+	"github.com/nashabanov/testolint/internal/calls"
+	"github.com/nashabanov/testolint/internal/model"
 )
 
 // Execution checks are independent of suite discovery: standalone APIs also
@@ -14,9 +17,9 @@ func checkExecutionSafety(ctx *analysisContext) {
 	if p.TypesInfo == nil {
 		return
 	}
-	for _, call := range facts.calls {
-		fn := facts.function(p.TypesInfo, call.Fun)
-		if fn == nil || fn.Pkg() == nil || fn.Pkg().Path() != testoImportPath {
+	for _, call := range facts.Calls() {
+		fn := facts.Function(p.TypesInfo, call.Fun)
+		if fn == nil || fn.Pkg() == nil || fn.Pkg().Path() != model.TestoImportPath {
 			continue
 		}
 		sig, ok := fn.Type().(*types.Signature)
@@ -29,7 +32,7 @@ func checkExecutionSafety(ctx *analysisContext) {
 		case "RunTest", "Test":
 			index := 1
 			if fn.Name() == "Test" {
-				if !executedAdapter(p.TypesInfo, facts, call) {
+				if !calls.ExecutedAdapter(p.TypesInfo, facts, call) {
 					continue
 				}
 				index = 0
@@ -38,7 +41,7 @@ func checkExecutionSafety(ctx *analysisContext) {
 				continue
 			}
 			arg := call.Args[index]
-			value := facts.value(p.TypesInfo, arg)
+			value := facts.Value(p.TypesInfo, arg)
 			if value != nil && !nilCallbackExpr(p.TypesInfo, value) {
 				continue
 			}
@@ -69,37 +72,37 @@ func nilCallbackExpr(info *types.Info, expr ast.Expr) bool {
 	return false
 }
 
-func checkRunInCleanup(p *analysis.Pass, facts *callFacts, call *ast.CallExpr) {
+func checkRunInCleanup(p *analysis.Pass, facts *calls.Facts, call *ast.CallExpr) {
 	if len(call.Args) < 3 {
 		return
 	}
 	// Only direct, synchronous expression statements in a direct cleanup
 	// literal qualify. Deferred/go calls and nested function bodies stay unknown.
-	node, parent := parentWithoutParens(facts, call)
+	node, parent := calls.ParentWithoutParens(facts, call)
 	stmt, ok := parent.(*ast.ExprStmt)
 	if !ok || stmt.X != node {
 		return
 	}
-	block, ok := facts.parents[stmt].(*ast.BlockStmt)
+	block, ok := facts.Parent(stmt).(*ast.BlockStmt)
 	if !ok {
 		return
 	}
-	lit, ok := facts.parents[block].(*ast.FuncLit)
+	lit, ok := facts.Parent(block).(*ast.FuncLit)
 	if !ok {
 		return
 	}
-	node, parent = parentWithoutParens(facts, lit)
+	node, parent = calls.ParentWithoutParens(facts, lit)
 	registration, ok := parent.(*ast.CallExpr)
 	if !ok || len(registration.Args) != 1 || registration.Args[0] != node {
 		return
 	}
 	sel, ok := ast.Unparen(registration.Fun).(*ast.SelectorExpr)
-	if !ok || !standardTestoT(p.TypesInfo.TypeOf(sel.X)) {
+	if !ok || !model.StandardTestoT(p.TypesInfo.TypeOf(sel.X)) {
 		return
 	}
 	selection := p.TypesInfo.Selections[sel]
 	if selection == nil || selection.Kind() != types.MethodVal || selection.Obj().Pkg() == nil ||
-		selection.Obj().Pkg().Path() != testoImportPath || selection.Obj().Name() != "Cleanup" {
+		selection.Obj().Pkg().Path() != model.TestoImportPath || selection.Obj().Name() != "Cleanup" {
 		return
 	}
 	context, ok := ast.Unparen(sel.X).(*ast.Ident)
@@ -108,7 +111,7 @@ func checkRunInCleanup(p *analysis.Pass, facts *callFacts, call *ast.CallExpr) {
 		return
 	}
 	obj, ok := p.TypesInfo.ObjectOf(context).(*types.Var)
-	if !ok || obj.Parent() == p.Pkg.Scope() || facts.invalid[obj] || p.TypesInfo.ObjectOf(runContext) != obj {
+	if !ok || obj.Parent() == p.Pkg.Scope() || facts.Invalid(obj) || p.TypesInfo.ObjectOf(runContext) != obj {
 		return
 	}
 	// Branches, returns and other control-flow constructs before the call are

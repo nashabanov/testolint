@@ -1,4 +1,4 @@
-package analyzer
+package model
 
 import (
 	"go/types"
@@ -7,9 +7,9 @@ import (
 	"unicode/utf8"
 )
 
-const testoImportPath = "github.com/ozontech/testo"
+const TestoImportPath = "github.com/ozontech/testo"
 
-func isTestoSuiteType(t types.Type) bool {
+func IsTestoSuiteType(t types.Type) bool {
 	t = types.Unalias(t)
 	if ptr, ok := t.(*types.Pointer); ok {
 		t = types.Unalias(ptr.Elem())
@@ -25,21 +25,21 @@ func isTestoSuiteType(t types.Type) bool {
 		return false
 	}
 
-	return obj.Pkg().Path() == testoImportPath &&
+	return obj.Pkg().Path() == TestoImportPath &&
 		obj.Name() == "Suite"
 }
 
-// testoTType uses Testo's private suite-interface marker rather than
+// TestoTType uses Testo's private suite-interface marker rather than
 // reconstructing Go's embedding and promotion rules. The selected method's
 // receiver is the instantiated testo.Suite[T], even for indirect embedding.
-func testoTType(methodSet *types.MethodSet) types.Type {
+func TestoTType(methodSet *types.MethodSet) types.Type {
 	for selection := range methodSet.Methods() {
 		f := selection.Obj().(*types.Func)
-		if f.Name() != "private" || f.Pkg() == nil || f.Pkg().Path() != testoImportPath {
+		if f.Name() != "private" || f.Pkg() == nil || f.Pkg().Path() != TestoImportPath {
 			continue
 		}
 		sig := f.Type().(*types.Signature)
-		if !isTestoSuiteType(sig.Recv().Type()) {
+		if !IsTestoSuiteType(sig.Recv().Type()) {
 			continue
 		}
 		t := types.Unalias(sig.Recv().Type())
@@ -54,27 +54,27 @@ func testoTType(methodSet *types.MethodSet) types.Type {
 	return nil
 }
 
-func standardTestoT(t types.Type) bool {
+func StandardTestoT(t types.Type) bool {
 	ptr, ok := types.Unalias(t).(*types.Pointer)
 	if !ok {
 		return false
 	}
 	named, ok := types.Unalias(ptr.Elem()).(*types.Named)
 	return ok && named.Obj().Pkg() != nil &&
-		named.Obj().Pkg().Path() == testoImportPath && named.Obj().Name() == "T"
+		named.Obj().Pkg().Path() == TestoImportPath && named.Obj().Name() == "T"
 }
 
-func isStructType(t types.Type) bool {
+func IsStructType(t types.Type) bool {
 	_, ok := t.Underlying().(*types.Struct)
 	return ok
 }
 
-func isSliceType(t types.Type) bool {
+func IsSliceType(t types.Type) bool {
 	_, ok := t.Underlying().(*types.Slice)
 	return ok
 }
 
-func isHookMethod(name string) bool {
+func IsHookMethod(name string) bool {
 	switch name {
 	case "BeforeAll", "BeforeEach", "AfterEach", "AfterAll":
 		return true
@@ -83,14 +83,14 @@ func isHookMethod(name string) bool {
 	}
 }
 
-func casesName(method *method) string {
+func CasesName(method *Method) string {
 	return strings.TrimPrefix(
-		method.fn.Name(),
+		method.Func.Name(),
 		"Cases",
 	)
 }
 
-func isValidPrefixedName(name, prefix string) bool {
+func IsValidPrefixedName(name, prefix string) bool {
 	if !strings.HasPrefix(name, prefix) {
 		return false
 	}
@@ -103,9 +103,9 @@ func isValidPrefixedName(name, prefix string) bool {
 	return !unicode.IsLower(r)
 }
 
-// casesSignature returns the provider's slice or the reason its signature is
+// CasesSignature returns the provider's slice or the reason its signature is
 // invalid. A non-signature type has no slice and no diagnostic reason.
-func casesSignature(t types.Type) (*types.Slice, string) {
+func CasesSignature(t types.Type) (*types.Slice, string) {
 	sig, ok := t.(*types.Signature)
 	if !ok {
 		return nil, ""
@@ -123,14 +123,14 @@ func casesSignature(t types.Type) (*types.Slice, string) {
 	return slice, ""
 }
 
-func validParallelSignature(sig *types.Signature, context types.Type, name string) bool {
+func ValidParallelSignature(sig *types.Signature, context types.Type, name string) bool {
 	if sig.Variadic() || sig.Results().Len() != 0 {
 		return false
 	}
 	switch sig.Params().Len() {
 	case 1:
 	case 2:
-		if !isValidPrefixedName(name, "Test") || !isStructType(sig.Params().At(1).Type()) {
+		if !IsValidPrefixedName(name, "Test") || !IsStructType(sig.Params().At(1).Type()) {
 			return false
 		}
 	default:
@@ -139,11 +139,11 @@ func validParallelSignature(sig *types.Signature, context types.Type, name strin
 	return types.Identical(sig.Params().At(0).Type(), context)
 }
 
-// validParams reports whether parameter checks have a meaningful runtime target.
-func (t *test) validParams(suite *suite) bool {
-	sig := t.fn().Type().(*types.Signature)
-	return isValidPrefixedName(t.fn().Name(), "Test") &&
+// ValidParams reports whether parameter checks have a meaningful runtime target.
+func (t *Test) ValidParams(suite *Suite) bool {
+	sig := t.Func().Type().(*types.Signature)
+	return IsValidPrefixedName(t.Func().Name(), "Test") &&
 		sig.Params().Len() == 2 && !sig.Variadic() && sig.Results().Len() == 0 &&
-		types.Identical(sig.Params().At(0).Type(), suite.tType) &&
-		isStructType(sig.Params().At(1).Type())
+		types.Identical(sig.Params().At(0).Type(), suite.TType) &&
+		IsStructType(sig.Params().At(1).Type())
 }

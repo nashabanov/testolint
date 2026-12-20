@@ -6,6 +6,8 @@ import (
 	"go/types"
 
 	"golang.org/x/tools/go/analysis"
+
+	"github.com/nashabanov/testolint/internal/model"
 )
 
 // This parser accepts only straight-line local code. An unsupported statement
@@ -18,27 +20,27 @@ type parallelBodyParser struct {
 	events         []parallelEvent
 }
 
-func parseParallelBody(p *analysis.Pass, suite *suite, method *method) ([]parallelEvent, bool) {
-	sig := method.fn.Type().(*types.Signature)
-	if !validParallelSignature(sig, suite.tType, method.fn.Name()) {
+func parseParallelBody(p *analysis.Pass, suite *model.Suite, method *model.Method) ([]parallelEvent, bool) {
+	sig := method.Func.Type().(*types.Signature)
+	if !model.ValidParallelSignature(sig, suite.TType, method.Func.Name()) {
 		return nil, false
 	}
-	if method.fn.Pkg().Path() == testoImportPath {
+	if method.Func.Pkg().Path() == model.TestoImportPath {
 		return nil, true // Testo's inherited hooks have no relevant events.
 	}
-	if method.decl == nil || method.decl.Body == nil || sig.Recv() == nil {
+	if method.Decl == nil || method.Decl.Body == nil || sig.Recv() == nil {
 		return nil, false
 	}
 	ptr, ok := types.Unalias(sig.Recv().Type()).(*types.Pointer)
-	shared := ok && types.Identical(ptr.Elem(), suite.typ)
-	if !shared && !types.Identical(sig.Recv().Type(), suite.typ) {
+	shared := ok && types.Identical(ptr.Elem(), suite.Type)
+	if !shared && !types.Identical(sig.Recv().Type(), suite.Type) {
 		return nil, false // A promoted body operates on a different receiver.
 	}
 	parser := parallelBodyParser{
 		info: p.TypesInfo, receiver: sig.Recv(), context: sig.Params().At(0),
 		sharedReceiver: shared,
 	}
-	if !parser.statements(method.decl.Body.List, false) {
+	if !parser.statements(method.Decl.Body.List, false) {
 		return nil, false
 	}
 	return parser.events, true
@@ -49,14 +51,14 @@ func parseParallelBody(p *analysis.Pass, suite *suite, method *method) ([]parall
 // events. Any receiver reference or context escape (which can expose the suite via
 // testo.Reflect) makes its field effects unknown. Global aliases and helper
 // bodies are not inferred.
-func parallelBodyFacts(p *analysis.Pass, suite *suite, method *method) parallelBody {
+func parallelBodyFacts(p *analysis.Pass, suite *model.Suite, method *model.Method) parallelBody {
 	events, understood := parseParallelBody(p, suite, method)
 	body := parallelBody{events: events, understood: understood}
 	if understood {
 		return body
 	}
-	sig := method.fn.Type().(*types.Signature)
-	if method.decl == nil || method.decl.Body == nil || sig.Recv() == nil {
+	sig := method.Func.Type().(*types.Signature)
+	if method.Decl == nil || method.Decl.Body == nil || sig.Recv() == nil {
 		body.unknownReceiverAccess = true
 		return body
 	}
@@ -64,11 +66,11 @@ func parallelBodyFacts(p *analysis.Pass, suite *suite, method *method) parallelB
 	if ptr, ok := types.Unalias(receiverType).(*types.Pointer); ok {
 		receiverType = ptr.Elem()
 	}
-	if !types.Identical(receiverType, suite.typ) {
+	if !types.Identical(receiverType, suite.Type) {
 		body.unknownReceiverAccess = true
 		return body
 	}
-	ast.Inspect(method.decl.Body, func(node ast.Node) bool {
+	ast.Inspect(method.Decl.Body, func(node ast.Node) bool {
 		if body.unknownReceiverAccess {
 			return false
 		}
@@ -103,9 +105,9 @@ func isolatedContextSelector(info *types.Info, sel *ast.SelectorExpr, context *t
 	}
 	switch method.Name() {
 	case "Parallel", "Log", "Logf", "Cleanup":
-		return method.Pkg().Path() == testoImportPath
+		return method.Pkg().Path() == model.TestoImportPath
 	case "Helper":
-		return method.Pkg().Path() == "testing" || method.Pkg().Path() == testoImportPath
+		return method.Pkg().Path() == "testing" || method.Pkg().Path() == model.TestoImportPath
 	}
 	return false
 }
@@ -255,19 +257,19 @@ func (b *parallelBodyParser) logCall(call *ast.CallExpr, inCleanup bool) bool {
 	if !ok {
 		return false
 	}
-	if sel.Sel.Name == "Helper" && b.isObject(sel.X, b.context) && standardTestoT(b.info.TypeOf(sel.X)) {
+	if sel.Sel.Name == "Helper" && b.isObject(sel.X, b.context) && model.StandardTestoT(b.info.TypeOf(sel.X)) {
 		selection := b.info.Selections[sel]
 		if selection == nil {
 			return false
 		}
 		method, ok := selection.Obj().(*types.Func)
-		return ok && method.Pkg() != nil && (method.Pkg().Path() == "testing" || method.Pkg().Path() == testoImportPath) && len(call.Args) == 0
+		return ok && method.Pkg() != nil && (method.Pkg().Path() == "testing" || method.Pkg().Path() == model.TestoImportPath) && len(call.Args) == 0
 	}
 	if (sel.Sel.Name != "Log" && sel.Sel.Name != "Logf") || !b.isTestoMethod(sel) {
 		return false
 	}
 	if !b.isObject(sel.X, b.context) {
-		if b.field(sel.X) == nil || !standardTestoT(b.info.TypeOf(sel.X)) || !b.expression(sel.X, inCleanup) {
+		if b.field(sel.X) == nil || !model.StandardTestoT(b.info.TypeOf(sel.X)) || !b.expression(sel.X, inCleanup) {
 			return false
 		}
 	}
@@ -280,7 +282,7 @@ func (b *parallelBodyParser) isTestoMethod(sel *ast.SelectorExpr) bool {
 		return false
 	}
 	method, ok := selection.Obj().(*types.Func)
-	return ok && method.Pkg() != nil && method.Pkg().Path() == testoImportPath
+	return ok && method.Pkg() != nil && method.Pkg().Path() == model.TestoImportPath
 }
 
 func (b *parallelBodyParser) arguments(args []ast.Expr, inCleanup bool) bool {

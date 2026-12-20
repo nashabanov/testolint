@@ -6,10 +6,12 @@ import (
 	"strings"
 
 	"golang.org/x/tools/go/analysis"
+
+	"github.com/nashabanov/testolint/internal/model"
 )
 
-func discoverSuites(p *analysis.Pass) []*suite {
-	var result []*suite
+func discoverSuites(p *analysis.Pass) []*model.Suite {
+	var result []*model.Suite
 	decls := make(map[*types.Func]*ast.FuncDecl)
 	for _, file := range p.Files {
 		for _, decl := range file.Decls {
@@ -47,15 +49,15 @@ func discoverSuites(p *analysis.Pass) []*suite {
 					continue
 				}
 				methodSet := types.NewMethodSet(types.NewPointer(named))
-				tType := testoTType(methodSet)
+				tType := model.TestoTType(methodSet)
 				if tType == nil {
 					continue
 				}
-				suite := &suite{
-					typ:         named,
-					tType:       tType,
-					methodSet:   methodSet,
-					casesByName: make(map[string]*method),
+				suite := &model.Suite{
+					Type:        named,
+					TType:       tType,
+					MethodSet:   methodSet,
+					CasesByName: make(map[string]*model.Method),
 				}
 				result = append(result, suite)
 			}
@@ -65,17 +67,17 @@ func discoverSuites(p *analysis.Pass) []*suite {
 	// The method set contains exactly the selectable declared and promoted
 	// methods, with instantiated signatures and Go's shadowing rules applied.
 	for _, suite := range result {
-		for selection := range suite.methodSet.Methods() {
+		for selection := range suite.MethodSet.Methods() {
 			f := selection.Obj().(*types.Func)
-			method := &method{fn: f, decl: decls[f.Origin()]}
+			method := &model.Method{Func: f, Decl: decls[f.Origin()]}
 			switch name := f.Name(); {
 			case strings.HasPrefix(name, "Test"):
-				suite.tests = append(suite.tests, testFromMethod(method, suite))
+				suite.Tests = append(suite.Tests, testFromMethod(method, suite))
 			case strings.HasPrefix(name, "Cases") && name != "Cases":
-				suite.cases = append(suite.cases, method)
-				suite.casesByName[casesName(method)] = method
-			case isHookMethod(name):
-				suite.hooks = append(suite.hooks, method)
+				suite.Cases = append(suite.Cases, method)
+				suite.CasesByName[model.CasesName(method)] = method
+			case model.IsHookMethod(name):
+				suite.Hooks = append(suite.Hooks, method)
 			}
 		}
 	}
@@ -83,12 +85,12 @@ func discoverSuites(p *analysis.Pass) []*suite {
 	return result
 }
 
-func testFromMethod(method *method, suite *suite) *test {
-	test := &test{
-		method: method,
+func testFromMethod(method *model.Method, suite *model.Suite) *model.Test {
+	test := &model.Test{
+		Method: method,
 	}
 
-	sig, ok := method.fn.Type().(*types.Signature)
+	sig, ok := method.Func.Type().(*types.Signature)
 	if !ok {
 		return test
 	}
@@ -106,14 +108,14 @@ func testFromMethod(method *method, suite *suite) *test {
 
 	for field := range paramStruct.Fields() {
 		pos := field.Pos()
-		if !pos.IsValid() || field.Pkg() != suite.typ.Obj().Pkg() {
-			pos = method.pos(suite)
+		if !pos.IsValid() || field.Pkg() != suite.Type.Obj().Pkg() {
+			pos = method.Pos(suite)
 		}
 
-		test.params = append(test.params, param{
-			name: field.Name(),
-			typ:  field.Type(),
-			pos:  pos,
+		test.Params = append(test.Params, model.Param{
+			Name: field.Name(),
+			Type: field.Type(),
+			Pos:  pos,
 		})
 	}
 

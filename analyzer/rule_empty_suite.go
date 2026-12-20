@@ -1,14 +1,18 @@
 package analyzer
 
-import "golang.org/x/tools/go/analysis"
+import (
+	"golang.org/x/tools/go/analysis"
 
-func checkEmptySuite(p *analysis.Pass, suite *suite) {
-	for _, test := range suite.tests {
-		if isValidPrefixedName(test.fn().Name(), "Test") {
+	"github.com/nashabanov/testolint/internal/model"
+)
+
+func checkEmptySuite(p *analysis.Pass, suite *model.Suite) {
+	for _, test := range suite.Tests {
+		if model.IsValidPrefixedName(test.Func().Name(), "Test") {
 			return
 		}
 	}
-	obj := suite.typ.Obj()
+	obj := suite.Type.Obj()
 	reportf(p, "TESTO011", obj.Pos(),
 		"suite %q contains no tests", obj.Name())
 }

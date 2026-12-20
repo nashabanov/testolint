@@ -6,6 +6,9 @@ import (
 	"strings"
 
 	"golang.org/x/tools/go/analysis"
+
+	"github.com/nashabanov/testolint/internal/calls"
+	"github.com/nashabanov/testolint/internal/model"
 )
 
 func allureContext(t types.Type) bool {
@@ -19,43 +22,43 @@ func allureContext(t types.Type) bool {
 	return false
 }
 
-func validStyleTest(s *suite, test *test) bool {
-	sig := test.fn().Type().(*types.Signature)
-	return test.method.decl != nil && test.method.decl.Body != nil &&
-		isValidPrefixedName(test.fn().Name(), "Test") && sig.Results().Len() == 0 &&
+func validStyleTest(s *model.Suite, test *model.Test) bool {
+	sig := test.Func().Type().(*types.Signature)
+	return test.Method.Decl != nil && test.Method.Decl.Body != nil &&
+		model.IsValidPrefixedName(test.Func().Name(), "Test") && sig.Results().Len() == 0 &&
 		sig.Params().Len() >= 1 && sig.Params().Len() <= 2 &&
-		types.Identical(sig.Params().At(0).Type(), s.tType) &&
-		(sig.Params().Len() == 1 || isStructType(sig.Params().At(1).Type()))
+		types.Identical(sig.Params().At(0).Type(), s.TType) &&
+		(sig.Params().Len() == 1 || model.IsStructType(sig.Params().At(1).Type()))
 }
 
-func checkRequiredHeader(p *analysis.Pass, s *suite) {
+func checkRequiredHeader(p *analysis.Pass, s *model.Suite) {
 	checkRequiredHeaderWithConfig(p, s, HeaderConfig{})
 }
 
-func checkRequiredHeaderWithConfig(p *analysis.Pass, s *suite, config HeaderConfig) {
-	if len(config.Required) == 0 || !allureContext(s.tType) {
+func checkRequiredHeaderWithConfig(p *analysis.Pass, s *model.Suite, config HeaderConfig) {
+	if len(config.Required) == 0 || !allureContext(s.TType) {
 		return
 	}
 	inherited := map[string]bool{}
 	possible := map[string]bool{}
 	unknown := false
 	if config.IncludeBeforeEach == nil || *config.IncludeBeforeEach {
-		for _, hook := range s.hooks {
-			if hook.fn.Name() != "BeforeEach" {
+		for _, hook := range s.Hooks {
+			if hook.Func.Name() != "BeforeEach" {
 				continue
 			}
-			sig := hook.fn.Type().(*types.Signature)
-			if hook.fn.Pkg() != nil && hook.fn.Pkg().Path() == testoImportPath && isTestoSuiteType(sig.Recv().Type()) {
+			sig := hook.Func.Type().(*types.Signature)
+			if hook.Func.Pkg() != nil && hook.Func.Pkg().Path() == model.TestoImportPath && model.IsTestoSuiteType(sig.Recv().Type()) {
 				continue
 			}
-			if hook.decl == nil || hook.decl.Body == nil || sig.Params().Len() != 1 || sig.Results().Len() != 0 || !types.Identical(sig.Params().At(0).Type(), s.tType) {
+			if hook.Decl == nil || hook.Decl.Body == nil || sig.Params().Len() != 1 || sig.Results().Len() != 0 || !types.Identical(sig.Params().At(0).Type(), s.TType) {
 				unknown = true
 				break
 			}
-			unknown = collectHeader(p, hook.decl.Body, hook.fn.Origin().Type().(*types.Signature).Params().At(0), config, inherited, possible)
+			unknown = collectHeader(p, hook.Decl.Body, hook.Func.Origin().Type().(*types.Signature).Params().At(0), config, inherited, possible)
 		}
 	}
-	for _, test := range s.tests {
+	for _, test := range s.Tests {
 		if !validStyleTest(s, test) {
 			continue
 		}
@@ -67,8 +70,8 @@ func checkRequiredHeaderWithConfig(p *analysis.Pass, s *suite, config HeaderConf
 		for name := range inherited {
 			found[name] = true
 		}
-		sig := test.fn().Origin().Type().(*types.Signature)
-		localUnknown := collectHeader(p, test.method.decl.Body, sig.Params().At(0), config, found, uncertain)
+		sig := test.Func().Origin().Type().(*types.Signature)
+		localUnknown := collectHeader(p, test.Method.Decl.Body, sig.Params().At(0), config, found, uncertain)
 		if unknown || localUnknown {
 			continue
 		}
@@ -83,7 +86,7 @@ func checkRequiredHeaderWithConfig(p *analysis.Pass, s *suite, config HeaderConf
 			}
 		}
 		if len(missing) > 0 {
-			reportf(p, "TESTO028", test.fn().Pos(), "missing required test metadata: %s", strings.Join(missing, ", "))
+			reportf(p, "TESTO028", test.Func().Pos(), "missing required test metadata: %s", strings.Join(missing, ", "))
 		}
 	}
 }
@@ -143,9 +146,9 @@ func headerContextEscapes(p *analysis.Pass, node ast.Node, context types.Object)
 			if transparentStep(p.TypesInfo, call, context) {
 				allowed[ast.Unparen(call.Args[0])] = true
 			}
-			if sel, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr); ok && sameObject(p.TypesInfo, sel.X, context) {
+			if sel, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr); ok && calls.SameObject(p.TypesInfo, sel.X, context) {
 				fn := p.TypesInfo.ObjectOf(sel.Sel)
-				if fn != nil && fn.Pkg() != nil && (fn.Pkg().Path() == allureImportPath || fn.Pkg().Path() == testoImportPath) {
+				if fn != nil && fn.Pkg() != nil && (fn.Pkg().Path() == allureImportPath || fn.Pkg().Path() == model.TestoImportPath) {
 					allowed[ast.Unparen(sel.X)] = true
 				}
 			}
@@ -161,10 +164,10 @@ func headerContextEscapes(p *analysis.Pass, node ast.Node, context types.Object)
 // Only exempt the specific parent argument. Other arguments (including
 // options) are still checked for escapes by headerContextEscapes.
 func transparentStep(info *types.Info, call *ast.CallExpr, parent types.Object) bool {
-	if len(call.Args) < 3 || !sameObject(info, call.Args[0], parent) {
+	if len(call.Args) < 3 || !calls.SameObject(info, call.Args[0], parent) {
 		return false
 	}
-	if symbolOf(directFunction(info, call.Fun)) != (Symbol{Package: allureImportPath, Function: "Step"}) {
+	if symbolOf(calls.DirectFunction(info, call.Fun)) != (Symbol{Package: allureImportPath, Function: "Step"}) {
 		return false
 	}
 	callback, ok := ast.Unparen(call.Args[2]).(*ast.FuncLit)

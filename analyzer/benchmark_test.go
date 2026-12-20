@@ -9,6 +9,8 @@ import (
 
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/packages"
+
+	"github.com/nashabanov/testolint/internal/calls"
 )
 
 // BenchmarkAnalyzer measures the complete default analyzer on preloaded packages.
@@ -143,13 +145,13 @@ func BenchmarkPipelineSelections(b *testing.B) {
 
 func BenchmarkPipelinePrerequisites(b *testing.B) {
 	pass := benchmarkPass(b, benchmarkSource("Complex", 100))
-	facts := collectCallFacts(pass)
+	facts := calls.Collect(pass)
 	for _, tc := range []struct {
 		name string
 		run  func()
 	}{
 		{"Suites", func() { discoverSuites(pass) }},
-		{"Calls", func() { collectCallFacts(pass) }},
+		{"Calls", func() { calls.Collect(pass) }},
 		{"Runs", func() { discoverRunsWithFacts(pass, facts) }},
 	} {
 		b.Run(tc.name, func(b *testing.B) {

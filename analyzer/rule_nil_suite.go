@@ -5,20 +5,22 @@ import (
 	"go/types"
 
 	"golang.org/x/tools/go/analysis"
+
+	"github.com/nashabanov/testolint/internal/model"
 )
 
-func checkNilSuite(p *analysis.Pass, call *runCall) {
-	if p.TypesInfo == nil || call.suiteType == nil {
+func checkNilSuite(p *analysis.Pass, call *model.Run) {
+	if p.TypesInfo == nil || call.SuiteType == nil {
 		return
 	}
 	// Only pointer suites and explicit untyped nil are supported. In particular,
 	// a typed nil pointer boxed in an interface is not a nil interface.
-	_, pointer := call.suiteType.Underlying().(*types.Pointer)
-	if !pointer && call.suiteType != types.Typ[types.UntypedNil] {
+	_, pointer := call.SuiteType.Underlying().(*types.Pointer)
+	if !pointer && call.SuiteType != types.Typ[types.UntypedNil] {
 		return
 	}
-	if call.suiteValue == nil || nilPointerExpr(p.TypesInfo, call.suiteValue) {
-		reportf(p, "TESTO012", call.suiteExpr.Pos(),
+	if call.SuiteValue == nil || nilPointerExpr(p.TypesInfo, call.SuiteValue) {
+		reportf(p, "TESTO012", call.SuiteExpr.Pos(),
 			"suite argument is statically nil")
 	}
 }

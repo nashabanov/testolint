@@ -5,6 +5,9 @@ import (
 	"sync"
 
 	"golang.org/x/tools/go/analysis"
+
+	"github.com/nashabanov/testolint/internal/calls"
+	"github.com/nashabanov/testolint/internal/model"
 )
 
 // Each invocation owns its lazy inputs. Rules share read-only results, never
@@ -14,46 +17,46 @@ type analysisContext struct {
 	build analysisBuilders
 
 	suiteOnce sync.Once
-	suiteList []*suite
+	suiteList []*model.Suite
 	factsOnce sync.Once
-	callFacts *callFacts
+	callFacts *calls.Facts
 	localOnce sync.Once
-	bodies    localCalls
+	bodies    calls.Local
 	runsOnce  sync.Once
-	runList   []*runCall
+	runList   []*model.Run
 }
 
 type analysisBuilders struct {
-	suites     func(*analysis.Pass) []*suite
-	facts      func(*analysis.Pass) *callFacts
-	localCalls func(*analysis.Pass) localCalls
-	runs       func(*analysis.Pass, *callFacts) []*runCall
+	suites     func(*analysis.Pass) []*model.Suite
+	facts      func(*analysis.Pass) *calls.Facts
+	localCalls func(*analysis.Pass) calls.Local
+	runs       func(*analysis.Pass, *calls.Facts) []*model.Run
 }
 
 func defaultBuilders() analysisBuilders {
-	return analysisBuilders{discoverSuites, collectCallFacts, indexLocalCalls, discoverRunsWithFacts}
+	return analysisBuilders{discoverSuites, calls.Collect, calls.IndexLocal, discoverRunsWithFacts}
 }
 
 func newAnalysisContext(p *analysis.Pass, build analysisBuilders) *analysisContext {
 	return &analysisContext{pass: p, build: build}
 }
 
-func (ctx *analysisContext) suites() []*suite {
+func (ctx *analysisContext) suites() []*model.Suite {
 	ctx.suiteOnce.Do(func() { ctx.suiteList = ctx.build.suites(ctx.pass) })
 	return ctx.suiteList
 }
 
-func (ctx *analysisContext) facts() *callFacts {
+func (ctx *analysisContext) facts() *calls.Facts {
 	ctx.factsOnce.Do(func() { ctx.callFacts = ctx.build.facts(ctx.pass) })
 	return ctx.callFacts
 }
 
-func (ctx *analysisContext) localCalls() localCalls {
+func (ctx *analysisContext) localCalls() calls.Local {
 	ctx.localOnce.Do(func() { ctx.bodies = ctx.build.localCalls(ctx.pass) })
 	return ctx.bodies
 }
 
-func (ctx *analysisContext) runs() []*runCall {
+func (ctx *analysisContext) runs() []*model.Run {
 	ctx.runsOnce.Do(func() {
 		ctx.runList = ctx.build.runs(ctx.pass, ctx.facts())
 		if len(ctx.runList) > 0 {
@@ -63,18 +66,18 @@ func (ctx *analysisContext) runs() []*runCall {
 	return ctx.runList
 }
 
-func linkRuns(runs []*runCall, suites []*suite) {
-	models := make(map[types.Type]*suite, len(suites))
+func linkRuns(runs []*model.Run, suites []*model.Suite) {
+	models := make(map[types.Type]*model.Suite, len(suites))
 	for _, suite := range suites {
-		models[suite.typ] = suite
+		models[suite.Type] = suite
 	}
 	for _, call := range runs {
-		if call.suiteType != nil {
-			t := types.Unalias(call.suiteType)
+		if call.SuiteType != nil {
+			t := types.Unalias(call.SuiteType)
 			if ptr, ok := t.(*types.Pointer); ok {
 				t = types.Unalias(ptr.Elem())
 			}
-			call.model = models[t]
+			call.Suite = models[t]
 		}
 	}
 }

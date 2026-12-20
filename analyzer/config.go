@@ -5,6 +5,8 @@ import (
 	"strings"
 
 	"golang.org/x/tools/go/analysis"
+
+	"github.com/nashabanov/testolint/internal/model"
 )
 
 // Config selects diagnostics independently of checker execution. The zero value
@@ -198,9 +200,9 @@ func selectedRulesWithStyle(selected map[ruleID]bool, style StyleConfig) ruleSet
 			checker := registration.suite
 			switch registration.ids[0] {
 			case "TESTO025":
-				checker = func(p *analysis.Pass, s *suite) { checkStyleWithHeader(p, s, style.Header) }
+				checker = func(p *analysis.Pass, s *model.Suite) { checkStyleWithHeader(p, s, style.Header) }
 			case "TESTO028":
-				checker = func(p *analysis.Pass, s *suite) { checkRequiredHeaderWithConfig(p, s, style.Header) }
+				checker = func(p *analysis.Pass, s *model.Suite) { checkRequiredHeaderWithConfig(p, s, style.Header) }
 			}
 			rules.suites = append(rules.suites, checker)
 		} else if registration.configured != nil {

@@ -7,24 +7,27 @@ import (
 	"slices"
 
 	"golang.org/x/tools/go/analysis"
+
+	"github.com/nashabanov/testolint/internal/calls"
+	"github.com/nashabanov/testolint/internal/model"
 )
 
 const allureImportPath = "github.com/ozontech/testo-allure"
 
 // Style checks only local, runnable test declarations. Imported bodies and
 // helper functions are deliberately outside their scope.
-func checkStyle(p *analysis.Pass, s *suite) {
+func checkStyle(p *analysis.Pass, s *model.Suite) {
 	checkStyleWithHeader(p, s, HeaderConfig{})
 }
 
-func checkStyleWithHeader(p *analysis.Pass, s *suite, headerConfig HeaderConfig) {
-	for _, test := range s.tests {
-		decl := test.method.decl
-		sig := test.fn().Type().(*types.Signature)
-		if decl == nil || decl.Body == nil || !isValidPrefixedName(test.fn().Name(), "Test") ||
+func checkStyleWithHeader(p *analysis.Pass, s *model.Suite, headerConfig HeaderConfig) {
+	for _, test := range s.Tests {
+		decl := test.Method.Decl
+		sig := test.Func().Type().(*types.Signature)
+		if decl == nil || decl.Body == nil || !model.IsValidPrefixedName(test.Func().Name(), "Test") ||
 			sig.Params().Len() < 1 || sig.Params().Len() > 2 || sig.Results().Len() != 0 ||
-			!types.Identical(sig.Params().At(0).Type(), s.tType) ||
-			(sig.Params().Len() == 2 && !isStructType(sig.Params().At(1).Type())) {
+			!types.Identical(sig.Params().At(0).Type(), s.TType) ||
+			(sig.Params().Len() == 2 && !model.IsStructType(sig.Params().At(1).Type())) {
 			continue
 		}
 		body := decl.Body.List
@@ -66,7 +69,7 @@ func metadataStatementWithHeader(p *analysis.Pass, stmt ast.Stmt, context types.
 		return false
 	}
 	sel, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr)
-	if !ok || !sameObject(p.TypesInfo, sel.X, context) {
+	if !ok || !calls.SameObject(p.TypesInfo, sel.X, context) {
 		return false
 	}
 	selection := p.TypesInfo.Selections[sel]
@@ -74,7 +77,7 @@ func metadataStatementWithHeader(p *analysis.Pass, stmt ast.Stmt, context types.
 		return false
 	}
 	fn := selection.Obj()
-	if fn.Pkg() != nil && fn.Pkg().Path() == testoImportPath && fn.Name() == "Parallel" && len(call.Args) == 0 {
+	if fn.Pkg() != nil && fn.Pkg().Path() == model.TestoImportPath && fn.Name() == "Parallel" && len(call.Args) == 0 {
 		return true
 	}
 	if fn.Pkg() == nil || fn.Pkg().Path() != allureImportPath {
@@ -88,9 +91,9 @@ func stepStatement(p *analysis.Pass, stmt ast.Stmt) bool {
 	if call == nil {
 		return false
 	}
-	sel, ok := runFunctionExpr(call.Fun).(*ast.SelectorExpr)
+	sel, ok := calls.FunctionExpr(call.Fun).(*ast.SelectorExpr)
 	if !ok { // Also support dot imports, without relying on the local name.
-		id, ok := runFunctionExpr(call.Fun).(*ast.Ident)
+		id, ok := calls.FunctionExpr(call.Fun).(*ast.Ident)
 		if !ok {
 			return false
 		}

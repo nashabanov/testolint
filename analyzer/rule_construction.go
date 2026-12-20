@@ -8,6 +8,9 @@ import (
 
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/types/typeutil"
+
+	"github.com/nashabanov/testolint/internal/calls"
+	"github.com/nashabanov/testolint/internal/model"
 )
 
 // Construction starts at concrete contexts used by Testo, never at arbitrary
@@ -18,7 +21,7 @@ func checkConstruction(ctx *analysisContext) {
 	var checked typeutil.Map
 	cycles := make(map[types.Type]bool)
 	cycleFields := make(map[token.Pos]bool)
-	for _, call := range facts.calls {
+	for _, call := range facts.Calls() {
 		root := constructionRoot(p.TypesInfo, facts, call)
 		if root == nil {
 			continue
@@ -52,12 +55,12 @@ func checkConstruction(ctx *analysisContext) {
 	}
 }
 
-func constructionRoot(info *types.Info, facts *callFacts, call *ast.CallExpr) types.Type {
+func constructionRoot(info *types.Info, facts *calls.Facts, call *ast.CallExpr) types.Type {
 	if info == nil {
 		return nil
 	}
-	fn := facts.function(info, call.Fun)
-	if fn == nil || fn.Pkg() == nil || fn.Pkg().Path() != testoImportPath {
+	fn := facts.Function(info, call.Fun)
+	if fn == nil || fn.Pkg() == nil || fn.Pkg().Path() != model.TestoImportPath {
 		return nil
 	}
 	decl, ok := fn.Type().(*types.Signature)
@@ -73,14 +76,14 @@ func constructionRoot(info *types.Info, facts *callFacts, call *ast.CallExpr) ty
 	switch fn.Name() {
 	case "RunSuite", "RunSubSuite":
 		if len(call.Args) >= 2 {
-			return testoTType(types.NewMethodSet(info.TypeOf(call.Args[1])))
+			return model.TestoTType(types.NewMethodSet(info.TypeOf(call.Args[1])))
 		}
 	case "Run":
 		return sig.Params().At(0).Type()
 	case "RunTest", "Test":
 		index := 1
 		if fn.Name() == "Test" {
-			if !executedAdapter(info, facts, call) {
+			if !calls.ExecutedAdapter(info, facts, call) {
 				return nil
 			}
 			index = 0
@@ -163,7 +166,7 @@ func checkConstructionFields(p *analysis.Pass, t types.Type, fallback token.Pos,
 		return
 	}
 	if named, ok := t.(*types.Named); ok && named.Obj().Pkg() != nil &&
-		named.Obj().Pkg().Path() == testoImportPath && named.Obj().Name() == "T" {
+		named.Obj().Pkg().Path() == model.TestoImportPath && named.Obj().Name() == "T" {
 		return
 	}
 	st, ok := t.Underlying().(*types.Struct)

@@ -6,17 +6,20 @@ import (
 	"go/types"
 
 	"golang.org/x/tools/go/analysis"
+
+	"github.com/nashabanov/testolint/internal/calls"
+	"github.com/nashabanov/testolint/internal/model"
 )
 
-func checkEmptyCases(p *analysis.Pass, suite *suite) {
-	for _, provider := range suite.cases {
-		if !isValidPrefixedName(provider.fn.Name(), "Cases") {
+func checkEmptyCases(p *analysis.Pass, suite *model.Suite) {
+	for _, provider := range suite.Cases {
+		if !model.IsValidPrefixedName(provider.Func.Name(), "Cases") {
 			continue // TESTO008: not a runtime cases provider.
 		}
-		if slice, _ := casesSignature(provider.fn.Type()); slice == nil {
+		if slice, _ := model.CasesSignature(provider.Func.Type()); slice == nil {
 			continue // TESTO005: avoid secondary diagnostics.
 		}
-		decl := provider.decl
+		decl := provider.Decl
 		if decl == nil || decl.Body == nil || len(decl.Body.List) != 1 {
 			continue
 		}
@@ -25,8 +28,8 @@ func checkEmptyCases(p *analysis.Pass, suite *suite) {
 			continue
 		}
 		if emptySliceExpr(p.TypesInfo, ret.Results[0]) {
-			reportf(p, "TESTO010", provider.pos(suite),
-				"%s always returns an empty case set", provider.fn.Name())
+			reportf(p, "TESTO010", provider.Pos(suite),
+				"%s always returns an empty case set", provider.Func.Name())
 		}
 	}
 }
@@ -39,15 +42,15 @@ func emptySliceExpr(info *types.Info, expression ast.Expr) bool {
 		return info.ObjectOf(expr) == types.Universe.Lookup("nil")
 	case *ast.CompositeLit:
 		t := info.TypeOf(expr)
-		return len(expr.Elts) == 0 && t != nil && isSliceType(t)
+		return len(expr.Elts) == 0 && t != nil && model.IsSliceType(t)
 	case *ast.CallExpr:
 		if len(expr.Args) < 2 || len(expr.Args) > 3 || expr.Ellipsis.IsValid() ||
-			!sameObject(info, expr.Fun, types.Universe.Lookup("make")) {
+			!calls.SameObject(info, expr.Fun, types.Universe.Lookup("make")) {
 			return false
 		}
 		t := info.TypeOf(expr)
 		length := info.Types[expr.Args[1]].Value
-		if t == nil || !isSliceType(t) || length == nil || constant.Sign(length) != 0 {
+		if t == nil || !model.IsSliceType(t) || length == nil || constant.Sign(length) != 0 {
 			return false
 		}
 		if len(expr.Args) == 3 {

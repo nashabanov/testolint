@@ -54,8 +54,10 @@ go tool cover -html=coverage.out
 
 `make test-cov` runs the root module's tests without caching, writes `coverage.out`
 and a per-function summary in `coverage.txt`, and requires at least **80% total
-statement coverage**. The threshold uses statement counts across all packages,
-not an average of package percentages or a rounded display value. Both reports
+statement coverage**. The target instruments all root-module packages with
+`-coverpkg=./...` so analyzer fixtures cover the internal packages they use.
+The threshold counts each source block once, weighted by its statement count.
+A block is covered if any test binary executed it. Both reports
 are ignored by Git.
 
 CI runs the same target and uploads `coverage.out` using

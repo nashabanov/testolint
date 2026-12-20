@@ -14,9 +14,9 @@ func TestStructureSelection(t *testing.T) {
 		walker := newOperationWalker(ctx, style)
 		walker.collectPhases = false
 		for _, s := range ctx.suites() {
-			for _, test := range s.tests {
+			for _, test := range s.Tests {
 				if validStyleTest(s, test) {
-					walker.walk(test.method.decl.Body, false, nil, 0)
+					walker.walk(test.Method.Decl.Body, false, nil, 0)
 				}
 			}
 		}

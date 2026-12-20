@@ -4,9 +4,13 @@
 
 ### Changed
 
+- Extracted Testo suite and run types into `internal/model` and shared call
+  analysis into `internal/calls`. The public analyzer API is unchanged.
+- Updated `make test-cov` and the contributor guide to account for internal
+  packages exercised by analyzer fixtures. The 80% threshold counts each
+  source block once across test binaries.
 - Moved Allure walker creation into the rule family. Each analysis keeps
   its own helper summaries and traversal state.
-
 - Added a regression fixture for TESTO027 and TESTO029–032 that checks
   diagnostic order and related locations when suites share a helper.
 
@@ -15,7 +19,6 @@
 - Build suite and run models, call facts and the local function index on
   demand, at most once per package analysis. Sleep, Fatal and Allure checks
   now reuse the same call facts and function bodies.
-
 - Added a benchmark for combined Sleep, Fatal and Allure analysis across
   2 and 100 suites sharing a helper.
 
