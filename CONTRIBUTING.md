@@ -13,6 +13,22 @@ go build -o bin/testolint ./cmd/testolint
 ./bin/testolint ./...
 ```
 
+## CLI releases
+
+After the [release review](AGENTS.md#pre-release-review) and explicit approval,
+pushing a new stable `vX.Y.Z` tag runs the existing CI suite and builds the
+standalone CLI for macOS and Linux on amd64 and arm64. The release includes
+four `testolint-X.Y.Z-OS-ARCH.tar.gz` archives and `SHA256SUMS`. Verify with
+`shasum -a 256 -c SHA256SUMS` in the directory containing all four archives.
+The [shared tap](https://github.com/nashabanov/homebrew-tap) checks them
+independently. Go module and golangci-lint installs still use the tagged source.
+
+Rehearse locally with `python3 scripts/release.py build "$tag" "$out"` using a
+stable tag string and a fresh output directory. This does not publish anything.
+Rerun the failed workflow to resume its own draft. Existing notes and extra
+files are retained. A conflicting asset, a manually prepared draft or a
+published release missing files requires review. Never replace released files.
+
 ## Rule and discovery changes
 
 Implement checks in the relevant family under `internal/rules/`. Declare the
