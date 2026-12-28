@@ -10,6 +10,22 @@ import (
 	"testing"
 )
 
+func TestCLIVersion(t *testing.T) {
+	binary := filepath.Join(t.TempDir(), "testolint")
+	const tag = "v1.2.3"
+	cmd := exec.Command("go", "build", "-buildvcs=false", "-ldflags=-X main.version="+tag, "-o", binary, ".")
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("build: %v\n%s", err, out)
+	}
+	for _, arg := range []string{"-version", "--version"} {
+		cmd := exec.Command(binary, arg)
+		cmd.Dir = t.TempDir()
+		if out, err := cmd.CombinedOutput(); err != nil || string(out) != "testolint "+tag+"\n" {
+			t.Fatalf("%s: %v\n%s", arg, err, out)
+		}
+	}
+}
+
 func TestCLI(t *testing.T) {
 	name := "testolint"
 	if runtime.GOOS == "windows" {
