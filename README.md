@@ -11,9 +11,22 @@ without running tests, with optional formatting and test structure checks for Te
 
 ## Installation
 
-Requires Go 1.27.1 or newer. Install the latest published release:
+The CLI uses Go to load packages. It requires Go 1.27.1 or newer.
 
-### Standalone
+### Homebrew
+
+On macOS or Linux (arm64 and amd64), install the standalone CLI from the
+[shared tap](https://github.com/nashabanov/homebrew-tap).
+
+```sh
+brew install nashabanov/tap/testolint
+testolint ./...
+```
+
+The fully qualified install trusts just this formula. Homebrew supplies Go.
+Use `brew upgrade testolint` to update or `brew uninstall testolint` to remove it.
+
+### Go
 
 ```sh
 go install github.com/nashabanov/testolint/cmd/testolint@latest

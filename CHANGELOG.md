@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Added `testolint --version` and stable-tag CLI releases with SHA-256 checksums
+  for macOS and Linux on arm64 and amd64.
+- Documented Homebrew installation alongside Go and the release retry procedure.
+
 ## 0.11.2
 
 ### Changed
